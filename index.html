@@ -321,11 +321,6 @@
             transition: height 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
             margin-bottom: 0;
         }
-        .cards-container.compact-mode .card.expanded {
-            height: 88.9mm;
-            min-height: 88.9mm;
-            cursor: default;
-        }
 
         .card {
             background-color: #fbf6ec; 
@@ -431,12 +426,6 @@
             background-attachment: local;
         }
 
-        .card-rich-text.reference-card-text {
-            overflow-y: auto;
-            overscroll-behavior: contain;
-            font-size: 12px;
-            --lh: 19px;
-        }
 
         .card-rich-text b, .card-rich-text strong {
             font-weight: 800;
@@ -503,28 +492,6 @@
             text-decoration: underline;
         }
 
-        .modal-overlay {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0, 0, 0, 0.75);
-            display: none; justify-content: center; align-items: center;
-            z-index: 2000; opacity: 0; transition: opacity 0.2s;
-        }
-        .modal-overlay.active { display: flex; opacity: 1; }
-        
-        .modal-content {
-            position: relative;
-            transform: scale(1.1); 
-        }
-        
-        @media (max-width: 768px) {
-            .modal-content { transform: scale(1); } 
-        }
-
-        .modal-close-btn {
-            position: absolute; top: -35px; right: -20px;
-            background: transparent; border: none; color: #fbf6ec;
-            font-size: 30px; cursor: pointer; font-weight: bold;
-        }
 
         /* --- Панель оформления заметок --- */
         .notes-toolbar {
@@ -569,6 +536,7 @@
         }
     </style>
 <link rel="stylesheet" href="lib/mana.css">
+<link rel="stylesheet" href="lib/card-reader.css">
 </head>
 <body>
     
@@ -760,13 +728,6 @@
             </div>
     </div>
 
-    <div id="card-modal-overlay" class="modal-overlay" onclick="closeCardModal()">
-        <div class="modal-content" onclick="event.stopPropagation()">
-            <button class="modal-close-btn" onclick="closeCardModal()">×</button>
-            <div id="modal-card-container">
-                </div>
-        </div>
-    </div>
 
     <script>
         // Скрипт переключения компактного режима
@@ -776,9 +737,6 @@
             
             container.classList.toggle('compact-mode');
             btn.classList.toggle('active');
-            
-            // При смене режима сворачиваем все карточки
-            container.querySelectorAll('.card').forEach(card => card.classList.remove('expanded'));
         };
 
         // Ресайз для полей листа персонажа
@@ -898,9 +856,10 @@
     <script type="module">
     import { supabase } from './lib/backend.js';
     import { requireGameAccess, addAccountControls, campaignUrl, showGameLobby, showSheetUnavailable } from './lib/access.js';
-    import { escapeCardText, findSheetCard, formatCardHtml, showSpellReferences } from './lib/card-html.js';
+    import { escapeCardText, formatCardHtml, showSpellReferences } from './lib/card-html.js';
     import { setupNotesEditor } from './lib/notes.js'
 
+    import { createCardReader } from './lib/card-reader.js';
     import { sheetMana } from './lib/mana.js';
 
 function startSheet(access, charId) {
@@ -936,62 +895,7 @@ function startSheet(access, charId) {
     window.parseCardLinks = text => formatCardHtml(text, { clickable: true });
 
     // Открытие модального окна с карточкой
-    window.openCardModal = async function(title) {
-        const overlay = document.getElementById('card-modal-overlay');
-        const container = document.getElementById('modal-card-container');
-        container.innerHTML = '<div style="color: #fbf6ec; font-family: sans-serif; background: #38332f; padding: 20px; border-radius: 8px;">Ищем способность...</div>';
-        overlay.classList.add('active');
-
-        // Ищем в базе
-        const card = await findSheetCard(supabase, charId, title);
-
-        if (!card) {
-            container.innerHTML = `<div style="background: #fbf6ec; padding: 20px; border-radius: 8px; color: #453f3c; font-family: sans-serif;">Карточка <b>«${escapeCardText(title)}»</b> не найдена в базе.</div>`;
-            return;
-        }
-
-        const safeTheme = escapeCardText(card.theme?.trim());
-        
-        container.innerHTML = `
-            <div class="card" style="margin: 0; box-shadow: 0 10px 40px rgba(0,0,0,0.8);">
-                <div class="card-frame">
-                    <div class="card-header">
-                        <div class="card-title-box">
-                            <div class="card-label-display">${escapeCardText(card.card_label || 'НАВЫК')}</div>
-                            <div class="card-title-display auto-resize-line" data-max-size="15">${escapeCardText(card.card_title || 'Без названия')}</div>
-                        </div>
-                        <div class="card-tag-box"><div class="card-tag-display">${escapeCardText(card.card_tag || '')}</div></div>
-                    </div>
-                    <div class="card-body ${safeTheme}">
-                        <div class="card-rich-text auto-resize-area" data-max-size="14">${window.parseCardLinks(card.card_description || '')}</div>
-                    </div>
-                    <div class="card-footer ${safeTheme}">
-                        <div class="footer-label">ТЭГИ</div>
-                        <div class="card-footer-tags-display auto-resize-line" data-max-size="11">${escapeCardText(card.card_footer_tags || '')}</div>
-                    </div>
-                </div>
-            </div>
-        `;
-
-        if (card.owner_id === 'pool') {
-            const body = container.querySelector('.card-rich-text');
-            body.classList.replace('auto-resize-area', 'reference-card-text');
-            body.tabIndex = 0;
-        }
-
-        setTimeout(() => {
-            const area = container.querySelector('.auto-resize-area');
-            if (area && typeof window.resizeCardText === 'function') window.resizeCardText(area);
-            
-            container.querySelectorAll('.auto-resize-line').forEach(el => {
-                if (typeof window.resizeSingleLineText === 'function') window.resizeSingleLineText(el);
-            });
-        }, 10);
-    };
-
-    window.closeCardModal = function() {
-        document.getElementById('card-modal-overlay').classList.remove('active');
-    };
+    window.openCardModal = createCardReader(supabase, charId);
 
     // --- МАГИЯ ДЛЯ ВСЕХ ПОЛЕЙ (Навыки, Догмы, Снаряжение) ---
     window.setupInputLinks = function() {
@@ -1201,7 +1105,7 @@ function startSheet(access, charId) {
                         <div class="card-header">
                             <div class="card-title-box">
                                 <div class="card-label-display">${escapeCardText(card.card_label || 'НАВЫК')}</div>
-                                <div class="card-title-display auto-resize-line" data-max-size="15">${escapeCardText(card.card_title || 'Без названия')}</div>
+                                <button type="button" class="card-title-display auto-resize-line" data-max-size="15" title="Читать карточку">${escapeCardText(card.card_title || 'Без названия')}</button>
                             </div>
                             <div class="card-tag-box">
                                 <div class="card-tag-display">${escapeCardText(card.card_tag || '')}</div>
@@ -1218,23 +1122,12 @@ function startSheet(access, charId) {
                 </div>
             `;
             container.insertAdjacentHTML('beforeend', html);
-        });
-
-        // Логика аккордеона для Компактного режима
-        container.querySelectorAll('.card').forEach(card => {
-            card.addEventListener('click', function(e) {
-                if (e.target.classList.contains('card-link')) return; 
-
-                if (container.classList.contains('compact-mode')) {
-                    if (this.classList.contains('expanded')) {
-                        this.classList.remove('expanded'); 
-                    } else {
-                        container.querySelectorAll('.card').forEach(c => c.classList.remove('expanded'));
-                        this.classList.add('expanded');
-                        // Текст больше НЕ пересчитывается при клике — он уже нужного размера!
-                    }
-                }
-            });
+            const preview = container.lastElementChild;
+            preview.onclick = event => {
+                if (event.target.closest('.card-link') || window.getSelection()?.toString()) return;
+                preview.querySelector('.card-title-display').focus({ preventScroll: true });
+                window.openCardModal(card);
+            };
         });
 
         // Запускаем подгонку текста сразу при загрузке 
