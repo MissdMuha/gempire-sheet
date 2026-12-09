@@ -536,7 +536,7 @@
         }
     </style>
 <link rel="stylesheet" href="lib/mana.css">
-<link rel="stylesheet" href="lib/card-reader.css">
+<link rel="stylesheet" href="lib/card-reader.css?v=2">
 </head>
 <body>
     
@@ -856,10 +856,10 @@
     <script type="module">
     import { supabase } from './lib/backend.js';
     import { requireGameAccess, addAccountControls, campaignUrl, showGameLobby, showSheetUnavailable } from './lib/access.js';
-    import { escapeCardText, formatCardHtml, showSpellReferences } from './lib/card-html.js';
+    import { escapeCardText, formatCardHtml, showSpellReferences } from './lib/card-html.js?v=2';
     import { setupNotesEditor } from './lib/notes.js'
 
-    import { createCardReader } from './lib/card-reader.js';
+    import { createCardReader } from './lib/card-reader.js?v=2';
     import { sheetMana } from './lib/mana.js';
 
 function startSheet(access, charId) {
@@ -895,7 +895,7 @@ function startSheet(access, charId) {
     window.parseCardLinks = text => formatCardHtml(text, { clickable: true });
 
     // Открытие модального окна с карточкой
-    window.openCardModal = createCardReader(supabase, charId);
+    window.openCardModal = createCardReader(supabase, charId, access.isMaster);
 
     // --- МАГИЯ ДЛЯ ВСЕХ ПОЛЕЙ (Навыки, Догмы, Снаряжение) ---
     window.setupInputLinks = function() {
@@ -957,8 +957,11 @@ function startSheet(access, charId) {
         const input = document.getElementById(inputId);
         const display = document.getElementById(inputId + '_display');
         if (input && display) {
-            let text = input.value || '';
-            display.innerHTML = formatCardHtml(text, { clickable: true, rich: false }) || '&nbsp;';
+            const text = input.value;
+            if (display.dataset.value !== text) {
+                display.innerHTML = formatCardHtml(text, { clickable: true, rich: false }) || '&nbsp;';
+                display.dataset.value = text;
+            }
             display.style.fontSize = input.style.fontSize || '16px'; 
         }
     };
@@ -1123,11 +1126,12 @@ function startSheet(access, charId) {
             `;
             container.insertAdjacentHTML('beforeend', html);
             const preview = container.lastElementChild;
-            preview.onclick = event => {
-                if (event.target.closest('.card-link') || window.getSelection()?.toString()) return;
-                preview.querySelector('.card-title-display').focus({ preventScroll: true });
+            const titleButton = preview.querySelector('.card-title-display');
+            preview.addEventListener('click', event => {
+                if (event.target.closest('.card-link')) return;
+                titleButton.focus({ preventScroll: true });
                 window.openCardModal(card);
-            };
+            });
         });
 
         // Запускаем подгонку текста сразу при загрузке 
