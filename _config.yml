@@ -1,0 +1,10 @@
+# GitHub Pages builds this project from main. Publish the same assets as build-public.sh.
+exclude:
+  - maps/
+  - scripts/
+  - supabase/
+  - tests/
+  - ДОСТУП.md
+  - КАРТА.md
+  - lib/table-scene.js
+  - lib/site-mode.js
