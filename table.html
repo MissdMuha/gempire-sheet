@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#f3efe5">
+    <link rel="stylesheet" href="lib/mana.css">
+    <title>Игровой стол · Gempire</title>
+    <link rel="stylesheet" href="lib/table.css">
+</head>
+<body>
+<header class="mast"><div class="wrap mast-inner">
+    <div class="brand"><i class="stone stone-20" aria-hidden="true"></i>Gempire</div>
+    <span id="campaign"></span><nav id="game-links" hidden></nav>
+    <section id="demo-seats" aria-label="Тестовая сцена" hidden>
+        <span id="seat-label">Роль в демо</span>
+        <div id="seat-buttons" role="group" aria-labelledby="seat-label"></div>
+        <select id="seat-select" aria-labelledby="seat-label"></select>
+    </section>
+</div></header>
+<main id="app" class="wrap" hidden>
+    <div class="titlebar">
+        <h1 id="table-title">Игровой стол</h1>
+        <div class="views" aria-label="Вид стола">
+            <button type="button" id="hotkeys" aria-label="Горячие клавиши" title="Горячие клавиши (?)">?</button>
+            <button type="button" id="gm-toggle" aria-controls="gm-workspace" aria-pressed="false" hidden>Сцена</button>
+            <button type="button" id="tray-toggle" aria-pressed="true"><i class="tray-icon" aria-hidden="true"></i><span id="tray-label">Кубы</span></button>
+            <button type="button" id="field-toggle" aria-pressed="false" aria-controls="field"><i class="grid-icon" aria-hidden="true"></i>Поле</button>
+        </div>
+    </div>
+    <div id="gm-workspace" hidden>
+        <section id="ledger" aria-label="Участники сцены">
+            <header class="panel-head"><div class="roster-switch" role="group" aria-label="Участники сцены"><button type="button" id="show-initiative" title="Общая инициатива (I)" aria-keyshortcuts="I" aria-pressed="false" aria-controls="initiative-tracker">Инициатива</button><button type="button" id="show-players" aria-pressed="true">Игроки</button><button type="button" id="show-enemies" aria-pressed="false">НПС <span id="enemy-count">0</span></button></div><a class="board-link" href="#gm-map">К полю ↓</a></header>
+            <div id="initiative-slot"><section id="initiative-tracker" aria-label="Общая инициатива мастера" hidden>
+                <div class="init-head"><strong id="initiative-round">Раунд 1</strong><button type="button" id="initiative-next" title="Начать ожидание новых бросков. Предыдущие результаты сохранятся.">Следующий раунд</button><button id="initiative-close" type="button" aria-label="Закрыть инициативу">×</button></div>
+                <div class="init-progress"><span id="initiative-count"></span><span class="init-private">Только мастеру</span></div>
+                <div class="init-order" role="group" aria-label="Порядок инициативы"><button type="button" data-init-order="actions" aria-pressed="true">По действиям</button><button type="button" data-init-order="sum" aria-pressed="false">По сумме</button></div>
+                <label class="init-filter"><input type="checkbox" id="initiative-unspent"> Скрыть зачёркнутые</label>
+                <details id="initiative-waiting" open hidden><summary id="initiative-wait-count"></summary><div id="initiative-pending"></div></details>
+                <p id="initiative-message" role="status"></p>
+                <div id="initiative-list"></div>
+                <p class="init-key">Укажите число действий после распределения успехов. Нажатие на куб зачёркивает или возвращает его.</p>
+            </section></div>
+            <div class="ledger-head" aria-hidden="true"><span>Персонаж</span><span>Свободный бросок</span><span>Инициатива</span></div>
+            <div id="gm-rows"></div>
+            <p class="ledger-note">Нажмите на результат, чтобы убрать куб. В инициативе нажатие зачёркивает или возвращает куб.</p>
+            <div id="enemy-desk" hidden>
+                <p class="enemy-private">Только мастеру</p>
+                <div id="enemy-empty">На поле пока нет союзников и противников. <button type="button" id="enemy-first">Добавить НПС</button></div>
+                <div id="enemy-active" hidden>
+                    <div class="enemy-identity"><label for="enemy-roster">На поле</label><select id="enemy-roster"></select><button type="button" id="enemy-locate">К фишке</button></div>
+                    <div class="enemy-tabs" role="group" aria-label="Карточка НПС"><button type="button" data-enemy-mode="free">Бросок</button><button type="button" data-enemy-mode="initiative">Инициатива</button><button type="button" data-enemy-mode="sheet">Лист</button></div>
+                    <div id="enemy-fight">
+                        <div class="enemy-vitals"><button type="button" id="enemy-damage" aria-label="Вычесть одно ХП">−</button><strong id="enemy-health"></strong><button type="button" id="enemy-heal" aria-label="Вернуть одно ХП">+</button><span id="enemy-armor"></span></div>
+                        <label id="enemy-stance-row">Стойка <select id="enemy-stance"><option>Плоть</option><option>Метод</option><option>Воля</option></select></label>
+                        <button type="button" id="npc-quick-d6" hidden>＋ 3к6</button><div id="enemy-add-dice" aria-label="Добавить куб НПС"></div>
+                        <div class="enemy-throw"><button type="button" id="enemy-throw">Бросить</button><button type="button" id="enemy-clear">Очистить набор</button></div>
+                        <div class="dice" id="enemy-dice" aria-label="Кубы НПС"></div>
+                        <span id="enemy-dice-hint"></span>
+                    </div>
+                    <form id="enemy-sheet" hidden>
+                        <div id="enemy-stats"></div>
+                        <label>Приёмы и снаряжение<textarea name="abilities" rows="3" maxlength="4000"></textarea></label>
+                        <label>Заметки мастера<textarea name="notes" rows="3" maxlength="4000"></textarea></label>
+                        <div class="enemy-throw"><button type="submit">Сохранить лист</button><button type="button" id="enemy-revert" hidden>Вернуть сохранённое</button></div>
+                    </form>
+                    <p id="enemy-message" role="status"></p>
+                </div>
+            </div>
+        </section>
+        <section id="gm-map" aria-label="Управление фишками">
+            <header class="panel-head"><h2 id="map-heading">Поле</h2><span>Клетка 2,5 м</span><a class="board-link" href="#ledger">Игроки ↓</a></header>
+            <div class="token-picker"><label for="gm-token">Фишка</label><select id="gm-token"></select></div>
+            <div class="gm-tools"><button type="button" id="enemy-add">＋ НПС</button><button type="button" id="enemy-edit" hidden>Изменить НПС</button><button type="button" id="scene-library">Подготовленные сцены</button></div>
+            <div id="gm-board-slot"></div>
+        </section>
+    </div>
+    <section id="player-desk" class="desk" aria-label="Игровой стол">
+        <div class="toolbar">
+            <div class="modes" aria-label="Вид броска">
+                <button type="button" data-mode="free" aria-pressed="true">Свободный бросок</button>
+                <button type="button" data-mode="initiative" aria-pressed="false">Инициатива</button>
+            </div>
+            <fieldset id="stances" hidden><legend>Стойка</legend>
+                <label><input type="radio" name="stance" value="Плоть" checked><span>Плоть</span></label>
+                <label><input type="radio" name="stance" value="Метод"><span>Метод</span></label>
+                <label><input type="radio" name="stance" value="Воля"><span>Воля</span></label>
+            </fieldset>
+        </div>
+        <form id="controls" class="console">
+            <div class="pick">
+                <div class="quick-pool"><h2>Добавить куб</h2><button hidden type="button" id="quick-d6" aria-label="Добавить три к6">＋ 3к6</button></div>
+                <div class="types">
+                    <button type="button" data-add="4" aria-label="Добавить к4"><i class="stone stone-4"></i>к4</button>
+                    <button type="button" data-add="6" aria-label="Добавить к6"><i class="stone stone-6"></i>к6</button>
+                    <button type="button" data-add="8" aria-label="Добавить к8"><i class="stone stone-8"></i>к8</button>
+                    <button type="button" data-add="12" aria-label="Добавить к12"><i class="stone stone-12"></i>к12</button>
+                    <button type="button" data-add="20" aria-label="Добавить к20"><i class="stone stone-20"></i>к20</button>
+                </div>
+            </div>
+            <div class="ready">
+                <div class="pool-head"><h2>Набор</h2><button type="button" id="edit-pool" aria-expanded="false" aria-controls="pool-edit">Формула</button></div>
+                <div id="pool-summary" aria-live="polite"></div>
+                <div id="pool-edit" hidden>
+                    <label for="pool">Формула броска</label>
+                    <input id="pool" autocomplete="off" spellcheck="false" maxlength="90" placeholder="3к6 + 1к8">
+                    <button type="button" id="apply-pool">Применить</button>
+                </div>
+            </div>
+            <button type="submit" class="throw" id="throw"><span id="throw-label">Бросить</span> <b id="throw-count">0</b></button>
+        </form>
+        <div class="mat" id="mat">
+            <section id="field" aria-label="Тактическое поле" hidden>
+                <div class="field-head"><span>Тактическое поле</span><span>Клетка 2,5 м</span></div>
+                <div class="field-tools"><span id="scene-name"></span><div class="zoom" role="group" aria-label="Масштаб поля"><button type="button" id="zoom-out" aria-label="Уменьшить поле">−</button><button type="button" id="zoom-fit" title="Уместить по ширине">По ширине</button><button type="button" id="zoom-in" aria-label="Увеличить поле">＋</button></div><div class="history-tools" role="group" aria-label="История поля"><button type="button" id="undo" disabled aria-label="Отменить действие" title="Отменить (Ctrl / ⌘ Z)">↶</button><button type="button" id="redo" disabled aria-label="Повторить действие" title="Повторить (Ctrl / ⌘ Shift Z)">↷</button></div><button type="button" id="field-expand" aria-pressed="false" title="Развернуть поле (F)">Развернуть</button><button type="button" id="field-initiative" title="Общая инициатива (I)" aria-keyshortcuts="I" aria-controls="initiative-tracker" hidden>Инициатива</button><button type="button" id="open-enemy-sheet" hidden>Карточка НПС</button><button type="button" id="token-art">Портрет</button></div>
+                <div id="tac-editor" hidden>
+                    <div class="tac-picks" role="group" aria-label="Инструмент поля">
+                        <button type="button" data-tool="move">Фишки</button><button type="button" data-tool="terrain">Рельеф</button><button type="button" data-tool="height">Высоты</button><button type="button" data-tool="area">Области</button><button type="button" data-tool="line">Линия</button><button type="button" data-tool="erase">Ластик</button><button type="button" data-tool="style">Правка</button>
+                    </div>
+                    <div class="tac-options">
+                        <label id="brush-option" hidden>Кисть <select id="brush-size"><option value="cell">Клетка</option><option value="box">Прямоугольник</option></select></label>
+                        <label id="terrain-option" hidden>Местность <select id="terrain-pick"></select></label>
+                        <label id="size-option" hidden>Габарит <select id="object-size"></select></label>
+                        <label id="height-option" hidden>Высота, м <input id="height-pick" type="number" min="-100" max="100" value="3"></label>
+                        <label id="area-option" hidden>Шаблон <select id="area-kind"><option value="circle">Круг</option><option value="cone30">Конус 30°</option><option value="cone">Конус 60°</option><option value="cone90">Конус 90°</option><option value="box">Прямоугольник</option></select></label>
+                        <div id="mark-fields" class="mark-fields" hidden></div>
+                        <span id="tac-help"></span><button type="button" id="tac-cancel" hidden>Отмена</button>
+                    </div>
+                </div>
+                <aside id="initiative-drawer" aria-label="Инициатива на поле" hidden></aside>
+                <div class="scroll"><div id="grid"></div></div>
+                <div id="zone-key" aria-label="Области и линии" hidden></div>
+                <div class="atlas-key"><span>0</span><i></i><span>5 м</span><output id="cell-info" aria-live="polite"></output></div>
+                <div class="move-bar"><p id="move-hint" aria-live="polite">Нажмите на клетку, чтобы поставить свою фишку.</p><div id="move-actions" hidden><button type="button" id="move-cancel">Отмена</button><button type="button" id="move-confirm">Подтвердить</button></div></div>
+            </section>
+            <div id="rolls" aria-label="Кубы на столе"></div>
+        </div>
+    </section>
+    <section id="resources" hidden><div class="resource-head"><label for="resource-sheet">Лист персонажа</label><select id="resource-sheet"></select><a id="resource-open" hidden>Открыть лист ↗</a></div><details id="table-mana"></details></section>
+    <p id="status" role="status"></p>
+</main>
+<dialog id="board-dialog" aria-labelledby="board-heading"><div class="dialog-heading"><h2 id="board-heading"></h2><button type="button" id="board-close" aria-label="Закрыть">×</button></div>
+    <div id="board-content"></div><p id="board-message" role="status"></p></dialog>
+<script type="module" src="lib/table.js"></script>
+</body></html>
