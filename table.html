@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#f3efe5">
     <link rel="stylesheet" href="lib/mana.css">
     <title>Игровой стол · Gempire</title>
-    <link rel="stylesheet" href="lib/table.css">
+    <link rel="stylesheet" href="lib/table.css?v=scene-art-2">
 </head>
 <body>
 <header class="mast"><div class="wrap mast-inner">
@@ -71,7 +71,7 @@
         <section id="gm-map" aria-label="Управление фишками">
             <header class="panel-head"><h2 id="map-heading">Поле</h2><span>Клетка 2,5 м</span><a class="board-link" href="#ledger">Игроки ↓</a></header>
             <div class="token-picker"><label for="gm-token">Фишка</label><select id="gm-token"></select></div>
-            <div class="gm-tools"><button type="button" id="enemy-add">＋ НПС</button><button type="button" id="enemy-edit" hidden>Изменить НПС</button><button type="button" id="scene-library">Подготовленные сцены</button></div>
+            <div class="gm-tools"><button type="button" id="enemy-add">＋ НПС</button><button type="button" id="enemy-edit" hidden>Изменить НПС</button><button type="button" id="scene-library" disabled>Подготовленные сцены</button></div>
             <div id="gm-board-slot"></div>
         </section>
     </div>
@@ -112,12 +112,13 @@
         <div class="mat" id="mat">
             <section id="field" aria-label="Тактическое поле" hidden>
                 <div class="field-head"><span>Тактическое поле</span><span>Клетка 2,5 м</span></div>
-                <div class="field-tools"><span id="scene-name"></span><div class="zoom" role="group" aria-label="Масштаб поля"><button type="button" id="zoom-out" aria-label="Уменьшить поле">−</button><button type="button" id="zoom-fit" title="Уместить по ширине">По ширине</button><button type="button" id="zoom-in" aria-label="Увеличить поле">＋</button></div><div class="history-tools" role="group" aria-label="История поля"><button type="button" id="undo" disabled aria-label="Отменить действие" title="Отменить (Ctrl / ⌘ Z)">↶</button><button type="button" id="redo" disabled aria-label="Повторить действие" title="Повторить (Ctrl / ⌘ Shift Z)">↷</button></div><button type="button" id="field-expand" aria-pressed="false" title="Развернуть поле (F)">Развернуть</button><button type="button" id="field-initiative" title="Общая инициатива (I)" aria-keyshortcuts="I" aria-controls="initiative-tracker" hidden>Инициатива</button><button type="button" id="open-enemy-sheet" hidden>Карточка НПС</button><button type="button" id="token-art">Портрет</button></div>
+                <div class="field-tools"><span id="scene-name"></span><div class="zoom" role="group" aria-label="Масштаб поля"><button type="button" id="zoom-out" aria-label="Уменьшить поле">−</button><button type="button" id="zoom-fit" title="Уместить по ширине">По ширине</button><button type="button" id="zoom-in" aria-label="Увеличить поле">＋</button></div><div class="history-tools" role="group" aria-label="История поля"><button type="button" id="undo" disabled aria-label="Отменить действие" title="Отменить (Ctrl / ⌘ Z)">↶</button><button type="button" id="redo" disabled aria-label="Повторить действие" title="Повторить (Ctrl / ⌘ Shift Z)">↷</button></div><button type="button" id="field-expand" aria-pressed="false" title="Развернуть поле (F)">Развернуть</button><button type="button" id="scene-hide" hidden>Скрыть сцену</button><button type="button" id="field-initiative" title="Общая инициатива (I)" aria-keyshortcuts="I" aria-controls="initiative-tracker" hidden>Инициатива</button><button type="button" id="open-enemy-sheet" hidden>Карточка НПС</button><button type="button" id="token-art">Портрет</button></div>
                 <div id="tac-editor" hidden>
                     <div class="tac-picks" role="group" aria-label="Инструмент поля">
-                        <button type="button" data-tool="move">Фишки</button><button type="button" data-tool="terrain">Рельеф</button><button type="button" data-tool="height">Высоты</button><button type="button" data-tool="area">Области</button><button type="button" data-tool="line">Линия</button><button type="button" data-tool="erase">Ластик</button><button type="button" data-tool="style">Правка</button>
+                        <button type="button" data-tool="move">Фишки</button><button type="button" data-tool="terrain">Рельеф</button><button type="button" data-tool="height">Высоты</button><button type="button" data-tool="area">Области</button><button type="button" data-tool="line">Линия</button><button type="button" data-tool="erase">Ластик</button><button type="button" data-tool="style">Правка</button><button type="button" data-tool="fog">Туман</button>
                     </div>
                     <div class="tac-options">
+                        <label id="fog-option" hidden>Участок <select id="fog-mode"><option value="hide">Скрыть</option><option value="show">Открыть</option></select></label><button type="button" id="fog-clear" hidden>Открыть всё поле</button>
                         <label id="brush-option" hidden>Кисть <select id="brush-size"><option value="cell">Клетка</option><option value="box">Прямоугольник</option></select></label>
                         <label id="terrain-option" hidden>Местность <select id="terrain-pick"></select></label>
                         <label id="size-option" hidden>Габарит <select id="object-size"></select></label>
@@ -141,5 +142,5 @@
 </main>
 <dialog id="board-dialog" aria-labelledby="board-heading"><div class="dialog-heading"><h2 id="board-heading"></h2><button type="button" id="board-close" aria-label="Закрыть">×</button></div>
     <div id="board-content"></div><p id="board-message" role="status"></p></dialog>
-<script type="module" src="lib/table.js"></script>
+<script type="module" src="lib/table.js?v=scene-art-2"></script>
 </body></html>
