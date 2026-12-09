@@ -431,6 +431,13 @@
             background-attachment: local;
         }
 
+        .card-rich-text.reference-card-text {
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            font-size: 12px;
+            --lh: 19px;
+        }
+
         .card-rich-text b, .card-rich-text strong {
             font-weight: 800;
             color: #000;
@@ -478,6 +485,23 @@
             transition: color 0.2s;
         }
         .card-link:hover { color: #2c4a6b; }
+
+        .spell-references {
+            margin: 0 0 14px;
+            color: #fbf6ec;
+        }
+        .spell-references strong {
+            margin-right: 12px;
+        }
+        .spell-references button {
+            padding: 4px 0;
+            margin-right: 14px;
+            border: 0;
+            background: none;
+            color: #c4daf0;
+            font: inherit;
+            text-decoration: underline;
+        }
 
         .modal-overlay {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
@@ -731,6 +755,7 @@
                 🗂️ Списки
             </button>
         </div>
+        <p id="spell-references" class="spell-references" hidden><strong>Заклинания</strong></p>
         <div id="cards-container" class="cards-container">
             </div>
     </div>
@@ -873,7 +898,7 @@
     <script type="module">
     import { supabase } from './lib/backend.js';
     import { requireGameAccess, addAccountControls, campaignUrl, showGameLobby, showSheetUnavailable } from './lib/access.js';
-    import { escapeCardText, formatCardHtml } from './lib/card-html.js'
+    import { escapeCardText, findSheetCard, formatCardHtml, showSpellReferences } from './lib/card-html.js';
     import { setupNotesEditor } from './lib/notes.js'
 
     import { sheetMana } from './lib/mana.js';
@@ -918,14 +943,13 @@ function startSheet(access, charId) {
         overlay.classList.add('active');
 
         // Ищем в базе
-        const { data, error } = await supabase.from('cards').select('*').ilike('card_title', title).eq('owner_id', charId).limit(1);
+        const card = await findSheetCard(supabase, charId, title);
 
-        if (error || !data || data.length === 0) {
+        if (!card) {
             container.innerHTML = `<div style="background: #fbf6ec; padding: 20px; border-radius: 8px; color: #453f3c; font-family: sans-serif;">Карточка <b>«${escapeCardText(title)}»</b> не найдена в базе.</div>`;
             return;
         }
 
-        const card = data[0];
         const safeTheme = escapeCardText(card.theme?.trim());
         
         container.innerHTML = `
@@ -948,6 +972,12 @@ function startSheet(access, charId) {
                 </div>
             </div>
         `;
+
+        if (card.owner_id === 'pool') {
+            const body = container.querySelector('.card-rich-text');
+            body.classList.replace('auto-resize-area', 'reference-card-text');
+            body.tabIndex = 0;
+        }
 
         setTimeout(() => {
             const area = container.querySelector('.auto-resize-area');
@@ -1219,6 +1249,7 @@ function startSheet(access, charId) {
     updateConnStatus();
     loadCharacter().then(error => { if (error) showNotice('Не удалось загрузить лист: ' + error.message); });
     loadCards();
+    showSpellReferences(document.getElementById('spell-references'), supabase, charId, window.openCardModal);
 }
 
     const access = await requireGameAccess();
