@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gempire - Мобильный Лист</title>
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            background-color: #2b2b2b;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #453f3c;
+            height: 100vh; 
+            display: flex;
+            flex-direction: column;
+        }
+
+        .serif-font { font-family: 'Georgia', 'Times New Roman', serif; }
+
+        /* Шапка с именем */
+        .top-bar {
+            background-color: #635a55;
+            padding: 12px 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+            z-index: 10;
+            flex-shrink: 0;
+            position: relative; 
+        }
+
+        .char-name-input {
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #fbf6ec;
+            font-size: 20px;
+            font-weight: bold;
+            text-align: center;
+            width: 100%;
+            font-family: 'Georgia', serif;
+            padding: 0 40px; /* Чтобы текст не заезжал под кнопку ПК */
+        }
+
+        /* Кнопка возврата на ПК */
+        .switch-desktop-btn {
+            position: absolute;
+            right: 15px;
+            background: transparent;
+            border: 1px solid rgba(251, 246, 236, 0.3);
+            color: #fbf6ec;
+            font-size: 14px;
+            border-radius: 4px;
+            padding: 4px 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.2s;
+        }
+        .switch-desktop-btn:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        /* Кнопка карты похода — слева в верхней строке */
+        .open-map-btn { right: auto; left: 15px; text-decoration: none; }
+
+        /* Контент вкладок */
+        .tab-content {
+            display: none; 
+            flex-grow: 1;
+            overflow-y: auto;
+            background-color: #fbf6ec;
+            padding: 15px 15px 90px 15px;
+        }
+        .tab-content.active { display: block; }
+
+        /* Навигация */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background-color: #453f3c;
+            display: flex;
+            padding: 0;
+            padding-bottom: env(safe-area-inset-bottom); 
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.5);
+            z-index: 10;
+        }
+
+        .nav-btn {
+            flex: 1; 
+            background: transparent;
+            border: none;
+            color: #8a807a;
+            font-size: 14px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 15px 0; 
+            outline: none;
+            transition: color 0.2s, background-color 0.2s;
+            border-bottom: 3px solid transparent; 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .nav-btn.active { 
+            color: #fbf6ec; 
+            border-bottom: 3px solid #fbf6ec; 
+            background-color: rgba(255, 255, 255, 0.05); 
+        }
+
+        /* Верхние статы (ХП, Воля, Броня) */
+        .status-grid {
+            display: grid;
+            grid-template-columns: 1.2fr 1.2fr 0.8fr; 
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .status-card {
+            border: 1.5px solid #453f3c;
+            border-radius: 8px;
+            padding: 6px 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background-color: #fff;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .status-label {
+            font-size: 9px;
+            font-weight: bold;
+            color: #7a706a;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+            letter-spacing: 0.5px;
+            text-align: center;
+        }
+        
+        .status-inputs {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .status-inputs input, .single-status-input {
+            width: 32px; 
+            text-align: center;
+            font-size: 17px;
+            font-weight: bold;
+            border: none;
+            background: transparent;
+            outline: none;
+            font-family: 'Georgia', serif;
+            color: #2c2825;
+            padding: 0;
+        }
+        
+        .status-inputs span {
+            font-size: 15px;
+            color: #7a706a;
+            margin: 0 2px;
+        }
+
+        /* Стопка для Плоть/Воля/Метод */
+        .attributes-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .bg-flesh { background-color: #f7e6ea; border: 1.5px solid #d4a3ae; }  
+        .bg-will { background-color: #efe3fa; border: 1.5px solid #bfa5df; } 
+        .bg-method { background-color: #e3f0fa; border: 1.5px solid #a5c6df; } 
+
+        .attribute-block {
+            border-radius: 8px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .attribute-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            border-bottom: 1.5px solid rgba(69, 63, 60, 0.2);
+            padding-bottom: 8px;
+        }
+
+        .attribute-title {
+            font-weight: bold;
+            font-size: 16px;
+            letter-spacing: 1px;
+            color: #453f3c;
+        }
+
+        .attribute-value-box {
+            width: 44px;
+            height: 44px;
+            background: #ffffff;
+            border: 1.5px solid #453f3c;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .attribute-value-box input {
+            width: 100%;
+            border: none;
+            background: transparent;
+            text-align: center;
+            font-size: 22px;
+            font-family: 'Georgia', serif;
+            font-weight: bold;
+            outline: none;
+            color: #2c2825;
+        }
+
+        /* Поля ввода в виде строчек */
+        .mobile-line-textarea {
+            width: 100%;
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid rgba(69, 63, 60, 0.2);
+            font-family: 'Trebuchet MS', 'Segoe UI', sans-serif;
+            font-size: 15px;
+            font-weight: 600;
+            color: #38332f;
+            outline: none;
+            padding: 6px 4px;
+            min-height: 34px;
+            height: 34px;
+            line-height: 1.3;
+            resize: none;
+            overflow: hidden;
+            display: block;
+            transition: background-color 0.2s;
+        }
+        .mobile-line-textarea:focus {
+            background-color: rgba(255,255,255,0.4);
+            border-bottom: 1px solid #a39b94;
+        }
+
+        /* Заголовки разделов */
+        .section-title { 
+            font-size: 13px; 
+            font-weight: bold; 
+            text-transform: uppercase; 
+            background: #e3ddd7; 
+            padding: 8px 12px; 
+            border-radius: 6px; 
+            margin: 20px 0 10px 0; 
+            border: 1.5px solid #453f3c;
+            letter-spacing: 1px;
+            color: #2c2825;
+        }
+        
+        .skills-tablet-layout {
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Карточки */
+        .cards-view-header {
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid rgba(69, 63, 60, 0.2);
+            padding-bottom: 10px; margin-bottom: 15px; width: 100%;
+        }
+        .cards-view-title { color: #453f3c; font-family: 'Georgia', serif; margin: 0; font-size: 18px; }
+        
+        .compact-toggle-btn {
+            background: #453f3c; border: 1px solid rgba(69, 63, 60, 0.3); color: #fbf6ec;
+            border-radius: 6px; padding: 6px 12px; cursor: pointer; font-size: 13px; font-weight: bold;
+            font-family: 'Segoe UI', Tahoma, sans-serif; transition: all 0.2s;
+            display: flex; align-items: center; gap: 6px; text-transform: uppercase; letter-spacing: 1px;
+        }
+        .compact-toggle-btn:hover { background: #635a55; }
+        .compact-toggle-btn.active { background: #a5c6df; color: #2b2b2b; border-color: #a5c6df; }
+
+        .cards-container { 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            gap: 25px; 
+        }
+
+        .cards-container.compact-mode { gap: 15px; }
+
+        .cards-container.compact-mode .card {
+            height: 68px;
+            min-height: 68px;
+            cursor: pointer;
+            overflow: hidden;
+            transition: height 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        
+        .cards-container.compact-mode .card.expanded {
+            height: 88.9mm;
+            min-height: 88.9mm;
+            cursor: default;
+        }
+        
+        .card {
+            background-color: #fbf6ec; 
+            width: 63.5mm;
+            height: 88.9mm;
+            min-height: 88.9mm;
+            border: 1px solid rgba(69, 63, 60, 0.1);
+            border-radius: 8px;
+            display: flex;
+            padding: 2.2mm; 
+            position: relative;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+            flex-shrink: 0;
+            page-break-inside: avoid;
+        }
+
+        .card-frame {
+            flex-grow: 1;
+            border: 2px solid #453f3c; 
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .card-header {
+            background-color: #635a55;
+            padding: 8px 10px 6px 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #453f3c;
+            height: 48px;
+            flex-shrink: 0;
+        }
+
+        .card-title-box { flex-grow: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+        .card-label-display {
+            font-size: 9px; text-transform: uppercase; font-weight: bold;
+            letter-spacing: 0.5px; color: #dcd3cb;
+        }
+
+        .card-title-display {
+            font-family: 'Constantia', 'Georgia', serif; font-size: 15px; font-weight: bold;
+            color: #fbf6ec; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+
+        .card-tag-box {
+            width: 30px; height: 30px; 
+            background-color: #fbf6ec; 
+            border: 1px solid #453f3c; 
+            border-radius: 5px;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+            box-shadow: inset 1px 1px 3px rgba(0, 0, 0, 0.3), inset -1px -1px 2px rgba(255, 255, 255, 0.8);
+        }
+
+        .card-tag-display {
+            font-size: 16px; 
+            font-family: 'Constantia', 'Georgia', serif; font-weight: bold;
+            color: #2c2825;
+            line-height: 1;
+            transform: translateY(0.5px); 
+        }
+
+        /* Цветовые темы */
+        .flesh-theme, .bg-flesh { background-color: #f7e6ea !important; }
+        .will-theme,  .bg-will  { background-color: #efe3fa !important; }
+        .method-theme,.bg-method { background-color: #e3f0fa !important; }
+
+        .card-body {
+            flex-grow: 1;
+            position: relative;
+            padding: 0 10px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-rich-text {
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            font-family: 'Constantia', 'Cambria', 'Georgia', serif;
+            font-size: 14px; 
+            font-weight: 400;
+            color: #2c2825;
+            padding: 0;
+            overflow: hidden;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            
+            --lh: 24px; 
+            line-height: var(--lh);
+
+            background-image: repeating-linear-gradient(
+                transparent,
+                transparent calc(var(--lh) - 1px),
+                rgba(69, 63, 60, 0.15) calc(var(--lh) - 1px),
+                rgba(69, 63, 60, 0.15) var(--lh)
+            );
+            background-attachment: local;
+        }
+
+        .card-rich-text b, .card-rich-text strong {
+            font-weight: 800;
+            color: #000;
+        }
+
+        .card-footer {
+            border-top: 1px dashed rgba(69, 63, 60, 0.25);
+            padding: 3px 10px 5px 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            height: 36px;
+            flex-shrink: 0;
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .footer-label {
+            font-size: 7px;
+            font-weight: 800;
+            color: #8a807a;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            margin-bottom: 1px;
+        }
+
+        .card-footer-tags-display {
+            font-family: 'Segoe UI', sans-serif;
+            font-size: 11px;
+            font-weight: bold;
+            color: #453f3c;
+            text-transform: uppercase;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            width: 100%;
+        }
+
+        /* --- СТИЛИ ДЛЯ ВСПЛЫВАЮЩИХ КАРТОЧЕК --- */
+        .card-link {
+            color: #4a76a8; 
+            text-decoration: underline;
+            text-decoration-style: dashed;
+            cursor: pointer;
+            font-weight: bold;
+            transition: color 0.2s;
+        }
+        .card-link:hover { color: #2c4a6b; }
+
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.75);
+            display: none; justify-content: center; align-items: center;
+            z-index: 2000; opacity: 0; transition: opacity 0.2s;
+        }
+        .modal-overlay.active { display: flex; opacity: 1; }
+        
+        .modal-content {
+            position: relative;
+            transform: scale(1.1); 
+        }
+        
+        @media (max-width: 768px) {
+            .modal-content { transform: scale(1); } 
+        }
+
+        .modal-close-btn {
+            position: absolute; top: -35px; right: -20px;
+            background: transparent; border: none; color: #fbf6ec;
+            font-size: 30px; cursor: pointer; font-weight: bold;
+        }
+
+        @media (min-width: 768px) {
+            .status-grid { grid-template-columns: repeat(3, 1fr); gap: 15px; }
+            .attributes-stack { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; align-items: start; }
+            .skills-tablet-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+            .skills-column .section-title:first-child { margin-top: 0; }
+            .cards-container { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: flex-start; }
+        }
+
+        /* --- Панель оформления заметок --- */
+        .notes-toolbar {
+            display: flex; gap: 2px; background: #453f3c; border-radius: 6px; padding: 3px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+        }
+        .notes-toolbar button {
+            background: transparent; border: none; color: #fbf6ec; font-family: 'Georgia', serif; font-size: 15px;
+            min-width: 44px; height: 36px; padding: 0 8px; border-radius: 4px; cursor: pointer;
+        }
+        .notes-toolbar button:hover { background: rgba(251, 246, 236, 0.12); }
+        .notes-toolbar button.active { background: rgba(251, 246, 236, 0.28); }
+        .notes-toolbar.sticky { position: sticky; top: 0; z-index: 5; width: fit-content; margin-bottom: 10px; }
+
+        /* --- Заметки --- */
+        .notes-editor {
+            min-height: 55vh; outline: none; border: 1.5px solid #453f3c; border-radius: 8px; padding: 0 12px 28px;
+            background-color: #fbf6ec;
+            background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 27px, rgba(69, 63, 60, 0.15) 27px, rgba(69, 63, 60, 0.15) 28px);
+            line-height: 28px; font-family: 'Trebuchet MS', 'Segoe UI', sans-serif; font-size: 15px; color: #38332f;
+            overflow-wrap: break-word;
+        }
+        .notes-editor h3 { margin: 0; font-family: 'Georgia', serif; font-size: 17px; line-height: 28px; color: #453f3c; }
+        .notes-editor div, .notes-editor p { margin: 0; }
+        .notes-editor:empty::before { content: attr(data-placeholder); color: #a89f97; }
+
+        /* Пять вкладок внизу — чуть компактнее подписи */
+        .nav-btn { font-size: 13px; letter-spacing: 0.5px; }
+        @media (max-width: 370px) { .nav-btn { font-size: 11px; letter-spacing: 0; } }
+    </style>
+<link rel="stylesheet" href="lib/mana.css">
+</head>
+<body>
+
+    <div class="top-bar">
+        <input type="text" id="char_name" class="char-name-input" placeholder="Имя персонажа">
+        <a class="switch-desktop-btn open-map-btn" id="open-map-btn" href="map.html" title="Карта похода">🗺</a>
+        <button class="switch-desktop-btn" onclick="window.location.href='index.html' + window.location.search" title="Вернуться на ПК-версию">
+            💻
+        </button>
+    </div>
+
+    <div id="tab-main" class="tab-content active">
+        
+        <div class="status-grid serif-font">
+            <div class="status-card">
+                <span class="status-label">Здоровье</span>
+                <div class="status-inputs">
+                    <input type="text" id="hp_current" inputmode="numeric"><span>/</span><input type="text" id="hp_max" inputmode="numeric">
+                </div>
+            </div>
+            <div class="status-card">
+                <span class="status-label">Очки Воли</span>
+                <div class="status-inputs">
+                    <input type="text" id="willpower_current" inputmode="numeric"><span>/</span><input type="text" id="willpower_max" inputmode="numeric">
+                </div>
+            </div>
+            <div class="status-card">
+                <span class="status-label">Броня</span>
+                <input type="text" id="armor" class="single-status-input" inputmode="numeric">
+            </div>
+        </div>
+
+        <div class="attributes-stack">
+            <div class="attribute-block bg-flesh">
+                <div class="attribute-header">
+                    <span class="attribute-title serif-font">ПЛОТЬ</span>
+                    <div class="attribute-value-box">
+                        <input type="text" id="stat_flesh" maxlength="4" inputmode="numeric">
+                    </div>
+                </div>
+                <textarea id="t1_flesh_1" class="mobile-line-textarea" placeholder="Навык плоти..." rows="1"></textarea>
+                <textarea id="t1_flesh_2" class="mobile-line-textarea" rows="1"></textarea>
+                <textarea id="t1_flesh_3" class="mobile-line-textarea" rows="1"></textarea>
+                <textarea id="t1_flesh_4" class="mobile-line-textarea" rows="1"></textarea>
+                <textarea id="t1_flesh_5" class="mobile-line-textarea" rows="1"></textarea>
+                <textarea id="t1_flesh_6" class="mobile-line-textarea" rows="1"></textarea>
+            </div>
+
+            <div class="attribute-block bg-will">
+                <div class="attribute-header">
+                    <span class="attribute-title serif-font">ВОЛЯ</span>
+                    <div class="attribute-value-box">
+                        <input type="text" id="stat_will" maxlength="4" inputmode="numeric">
+                    </div>
+                </div>
+                <textarea id="t1_will_1" class="mobile-line-textarea" placeholder="Навык воли..." rows="1"></textarea>
+                <textarea id="t1_will_2" class="mobile-line-textarea" rows="1"></textarea>
+                <textarea id="t1_will_3" class="mobile-line-textarea" rows="1"></textarea>
+                <textarea id="t1_will_4" class="mobile-line-textarea" rows="1"></textarea>
+                <textarea id="t1_will_5" class="mobile-line-textarea" rows="1"></textarea>
+                <textarea id="t1_will_6" class="mobile-line-textarea" rows="1"></textarea>
+            </div>
+
+            <div class="attribute-block bg-method">
+                <div class="attribute-header">
+                    <span class="attribute-title serif-font">МЕТОД</span>
+                    <div class="attribute-value-box">
+                        <input type="text" id="stat_method" maxlength="4" inputmode="numeric">
+                    </div>
+                </div>
+                <textarea id="t1_method_1" class="mobile-line-textarea" placeholder="Навык метода..." rows="1"></textarea>
+                <textarea id="t1_method_2" class="mobile-line-textarea" rows="1"></textarea>
+                <textarea id="t1_method_3" class="mobile-line-textarea" rows="1"></textarea>
+                <textarea id="t1_method_4" class="mobile-line-textarea" rows="1"></textarea>
+                <textarea id="t1_method_5" class="mobile-line-textarea" rows="1"></textarea>
+                <textarea id="t1_method_6" class="mobile-line-textarea" rows="1"></textarea>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-skills" class="tab-content">
+        <div class="skills-tablet-layout">
+            
+            <div class="skills-column">
+                <div class="section-title serif-font">Вторая Ступень</div>
+                <textarea id="t2_1" class="mobile-line-textarea" rows="1"></textarea>
+                <textarea id="t2_2" class="mobile-line-textarea" rows="1"></textarea>
+                <textarea id="t2_3" class="mobile-line-textarea" rows="1"></textarea>
+                <textarea id="t2_4" class="mobile-line-textarea" rows="1"></textarea>
+                <textarea id="t2_5" class="mobile-line-textarea" rows="1"></textarea>
+                <textarea id="t2_6" class="mobile-line-textarea" rows="1"></textarea>
+                <textarea id="t2_7" class="mobile-line-textarea" rows="1"></textarea>
+                <textarea id="t2_8" class="mobile-line-textarea" rows="1"></textarea>
+                <textarea id="t2_9" class="mobile-line-textarea" rows="1"></textarea>
+                <textarea id="t2_10" class="mobile-line-textarea" rows="1"></textarea>
+                <textarea id="t2_11" class="mobile-line-textarea" rows="1"></textarea>
+                <textarea id="t2_12" class="mobile-line-textarea" rows="1"></textarea>
+                
+                <div class="section-title serif-font">Третья Ступень</div>
+                <textarea id="t3_1" class="mobile-line-textarea" rows="1"></textarea>
+                <textarea id="t3_2" class="mobile-line-textarea" rows="1"></textarea>
+                <textarea id="t3_3" class="mobile-line-textarea" rows="1"></textarea>
+                <textarea id="t3_4" class="mobile-line-textarea" rows="1"></textarea>
+                <textarea id="t3_5" class="mobile-line-textarea" rows="1"></textarea>
+                <textarea id="t3_6" class="mobile-line-textarea" rows="1"></textarea>
+            </div>
+
+            <div class="skills-column">
+                <div class="section-title serif-font">Догмы и Навыки Догм</div>
+                <textarea id="dogma_1" class="mobile-line-textarea" rows="1"></textarea>
+                <textarea id="dogma_2" class="mobile-line-textarea" rows="1"></textarea>
+                <textarea id="dogma_3" class="mobile-line-textarea" rows="1"></textarea>
+                <textarea id="dogma_4" class="mobile-line-textarea" rows="1"></textarea>
+                <textarea id="dogma_5" class="mobile-line-textarea" rows="1"></textarea>
+                <textarea id="dogma_6" class="mobile-line-textarea" rows="1"></textarea>
+                
+            </div>
+
+        </div>
+    </div>
+
+    <div id="tab-items" class="tab-content">
+        <div class="section-title serif-font" style="margin-top: 0;">Снаряжение и Предметы</div>
+        <textarea id="equip_1" class="mobile-line-textarea" rows="1"></textarea>
+        <textarea id="equip_2" class="mobile-line-textarea" rows="1"></textarea>
+        <textarea id="equip_3" class="mobile-line-textarea" rows="1"></textarea>
+        <textarea id="equip_4" class="mobile-line-textarea" rows="1"></textarea>
+        <textarea id="equip_5" class="mobile-line-textarea" rows="1"></textarea>
+        <textarea id="equip_6" class="mobile-line-textarea" rows="1"></textarea>
+        <textarea id="equip_7" class="mobile-line-textarea" rows="1"></textarea>
+        <textarea id="equip_8" class="mobile-line-textarea" rows="1"></textarea>
+        <textarea id="equip_9" class="mobile-line-textarea" rows="1"></textarea>
+        <textarea id="equip_10" class="mobile-line-textarea" rows="1"></textarea>
+        <textarea id="equip_11" class="mobile-line-textarea" rows="1"></textarea>
+        <textarea id="equip_12" class="mobile-line-textarea" rows="1"></textarea>
+        <textarea id="equip_13" class="mobile-line-textarea" rows="1"></textarea>
+        <textarea id="equip_14" class="mobile-line-textarea" rows="1"></textarea>
+        <textarea id="equip_15" class="mobile-line-textarea" rows="1"></textarea>
+        <textarea id="equip_16" class="mobile-line-textarea" rows="1"></textarea>
+        <textarea id="equip_17" class="mobile-line-textarea" rows="1"></textarea>
+        <textarea id="equip_18" class="mobile-line-textarea" rows="1"></textarea>
+        <textarea id="equip_19" class="mobile-line-textarea" rows="1"></textarea>
+        <textarea id="equip_20" class="mobile-line-textarea" rows="1"></textarea>
+    </div>
+
+    <div id="tab-notes" class="tab-content">
+        <div class="section-title serif-font" style="margin-top: 0;">Заметки</div>
+        <div id="notes-toolbar" class="notes-toolbar sticky">
+            <button type="button" data-cmd="bold" title="Жирный (Ctrl+B)"><b>Ж</b></button>
+            <button type="button" data-cmd="italic" title="Курсив (Ctrl+I)"><i>К</i></button>
+            <button type="button" data-cmd="heading" title="Заголовок">Заголовок</button>
+        </div>
+        <div id="notes" class="notes-editor" contenteditable="true" spellcheck="true" data-placeholder="Записи по сессиям, NPC, зацепки… Выделите текст, чтобы оформить его кнопками выше."></div>
+    </div>
+
+    <div id="tab-cards" class="tab-content">
+        <div class="cards-view-header">
+            <h2 class="cards-view-title">Инвентарь</h2>
+            <button id="compact-toggle-btn" class="compact-toggle-btn" title="Компактный вид" onclick="window.toggleCompactMode()">
+                🗂️ Списки
+            </button>
+        </div>
+        <div id="cards-container" class="cards-container">
+            </div>
+    </div>
+
+    <div class="bottom-nav">
+        <button class="nav-btn active" onclick="switchTab('main', this)">I</button>
+        <button class="nav-btn" onclick="switchTab('skills', this)">II+</button>
+        <button class="nav-btn" onclick="switchTab('items', this)">Вещи</button>
+        <button class="nav-btn" onclick="switchTab('notes', this)">Заметки</button>
+        <button class="nav-btn" onclick="switchTab('cards', this)">Карты</button>
+    </div>
+
+    <div id="card-modal-overlay" class="modal-overlay" onclick="closeCardModal()">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <button class="modal-close-btn" onclick="closeCardModal()">×</button>
+            <div id="modal-card-container">
+                </div>
+        </div>
+    </div>
+
+    <script>
+        // Скрипт переключения компактного режима
+        window.toggleCompactMode = function() {
+            const btn = document.getElementById('compact-toggle-btn');
+            const container = document.getElementById('cards-container');
+            
+            container.classList.toggle('compact-mode');
+            btn.classList.toggle('active');
+            
+            // Сворачиваем карточки
+            container.querySelectorAll('.card').forEach(card => card.classList.remove('expanded'));
+        };
+
+        function switchTab(tabName, btn) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            
+            const activeTab = document.getElementById('tab-' + tabName);
+            activeTab.classList.add('active');
+            btn.classList.add('active');
+            window.scrollTo(0, 0);
+
+            // Мгновенный пересчет после смены вкладки (так как display: none сбросил ширину)
+            if (tabName === 'cards') {
+                setTimeout(() => {
+                    const container = document.getElementById('cards-container');
+                    container.querySelectorAll('.auto-resize-area').forEach(el => window.resizeCardText(el));
+                    container.querySelectorAll('.auto-resize-line').forEach(el => window.resizeSingleLineText(el));
+                }, 10);
+            }
+            
+            document.querySelectorAll('.mobile-line-textarea').forEach(el => {
+                autoExpandTextarea(el);
+            });
+        }
+
+        function autoExpandTextarea(el) {
+            el.style.height = 'auto';
+            el.style.height = (el.scrollHeight) + 'px';
+        }
+
+        document.addEventListener('input', (e) => {
+            if (e.target.classList.contains('mobile-line-textarea')) {
+                autoExpandTextarea(e.target);
+            }
+        });
+    </script>
+
+    <script type="module">
+        import { supabase } from './lib/backend.js';
+        import { requireGameAccess, addAccountControls, campaignUrl, showGameLobby, showSheetUnavailable } from './lib/access.js';
+        import { escapeCardText, formatCardHtml } from './lib/card-html.js'
+        import { setupNotesEditor } from './lib/notes.js'
+
+        import { sheetMana } from './lib/mana.js';
+
+    function startSheet(access, charId) {
+        const accountControls = addAccountControls(access);
+        const manaPanel = document.createElement('details');
+        manaPanel.id = 'mana';
+        manaPanel.open = location.hash === '#mana';
+        accountControls.after(manaPanel);
+        const renderMana = sheetMana(manaPanel, supabase, charId, access.isMaster);
+        const tableLink = document.createElement('a');
+        tableLink.textContent = 'Игровой стол';
+        tableLink.href = campaignUrl('table.html?sheet=' + encodeURIComponent(charId), access.campaign?.id);
+        accountControls.prepend(tableLink);
+
+        // Всплывающее сообщение об ошибке (например, пропал интернет и правка не сохранилась)
+        function showNotice(text) {
+            let box = document.getElementById('notice-toast');
+            if (!box) {
+                box = document.createElement('div');
+                box.id = 'notice-toast';
+                box.style.cssText = 'position: fixed; left: 50%; bottom: calc(70px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: 90vw; ' +
+                    'background: #8b3a3a; color: #fbf6ec; padding: 10px 16px; border-radius: 6px; font-family: sans-serif; ' +
+                    'font-size: 14px; box-shadow: 0 4px 10px rgba(0,0,0,0.5); z-index: 3000;';
+                document.body.appendChild(box);
+            }
+            box.textContent = text;
+            box.style.display = 'block';
+            clearTimeout(box.hideTimer);
+            box.hideTimer = setTimeout(() => { box.style.display = 'none'; }, 6000);
+        }
+
+        // Обработка гиперссылок [[Название]]
+        window.parseCardLinks = text => formatCardHtml(text, { clickable: true });
+
+        // --- МАГИЯ ДЛЯ ПОЛЕЙ СО ССЫЛКАМИ ---
+        window.setupInputLinks = function() {
+            const textareas = document.querySelectorAll('.mobile-line-textarea');
+            
+            textareas.forEach(textarea => {
+                const id = textarea.id;
+                if (!id) return;
+
+                const wrapper = document.createElement('div');
+                wrapper.style.position = 'relative';
+                wrapper.style.width = '100%';
+                
+                textarea.parentNode.insertBefore(wrapper, textarea);
+                wrapper.appendChild(textarea);
+
+                const display = document.createElement('div');
+                display.id = id + '_display';
+                display.className = textarea.className; 
+                display.style.cursor = 'text';
+                display.style.display = 'block'; 
+                display.style.whiteSpace = 'pre-wrap'; 
+                display.style.wordWrap = 'break-word';
+                display.style.overflow = 'hidden';
+                
+                display.style.position = 'absolute';
+                display.style.top = '0';
+                display.style.left = '0';
+                display.style.width = '100%';
+                display.style.height = '100%';
+                display.style.pointerEvents = 'auto'; 
+                
+                wrapper.insertBefore(display, textarea);
+
+                textarea.style.position = 'relative';
+                textarea.style.opacity = '0';
+                textarea.style.pointerEvents = 'none';
+
+                display.addEventListener('click', (e) => {
+                    if (e.target.classList.contains('card-link')) return; 
+                    display.style.display = 'none';
+                    textarea.style.opacity = '1';
+                    textarea.style.pointerEvents = 'auto';
+                    textarea.focus();
+                });
+
+                textarea.addEventListener('blur', () => {
+                    textarea.style.opacity = '0';
+                    textarea.style.pointerEvents = 'none';
+                    display.style.display = 'block'; 
+                    window.updateInputDisplay(id);
+                });
+                
+                textarea.addEventListener('input', () => window.updateInputDisplay(id));
+            });
+        };
+
+        window.updateInputDisplay = function(inputId) {
+            const input = document.getElementById(inputId);
+            const display = document.getElementById(inputId + '_display');
+            if (input && display) {
+                let text = input.value || '';
+                display.innerHTML = formatCardHtml(text, { clickable: true, rich: false }) || '&nbsp;';
+                display.style.fontSize = input.style.fontSize || '15px'; 
+            }
+        };
+
+        // Открытие модального окна с карточкой
+        window.openCardModal = async function(title) {
+            const overlay = document.getElementById('card-modal-overlay');
+            const container = document.getElementById('modal-card-container');
+            container.innerHTML = '<div style="color: #fbf6ec; font-family: sans-serif; background: #38332f; padding: 20px; border-radius: 8px;">Ищем способность...</div>';
+            overlay.classList.add('active');
+
+            const { data, error } = await supabase.from('cards').select('*').ilike('card_title', title).eq('owner_id', charId).limit(1);
+
+            if (error || !data || data.length === 0) {
+                container.innerHTML = `<div style="background: #fbf6ec; padding: 20px; border-radius: 8px; color: #453f3c; font-family: sans-serif;">Карточка <b>«${escapeCardText(title)}»</b> не найдена в базе.</div>`;
+                return;
+            }
+
+            const card = data[0];
+            const safeTheme = escapeCardText(card.theme?.trim());
+            
+            container.innerHTML = `
+                <div class="card" style="margin: 0; box-shadow: 0 10px 40px rgba(0,0,0,0.8);">
+                    <div class="card-frame">
+                        <div class="card-header">
+                            <div class="card-title-box">
+                                <div class="card-label-display">${escapeCardText(card.card_label || 'НАВЫК')}</div>
+                                <div class="card-title-display auto-resize-line" data-max-size="15">${escapeCardText(card.card_title || 'Без названия')}</div>
+                            </div>
+                            <div class="card-tag-box"><div class="card-tag-display">${escapeCardText(card.card_tag || '')}</div></div>
+                        </div>
+                        <div class="card-body ${safeTheme}">
+                            <div class="card-rich-text auto-resize-area" data-max-size="14">${window.parseCardLinks(card.card_description || '')}</div>
+                        </div>
+                        <div class="card-footer">
+                            <div class="footer-label">ТЭГИ</div>
+                            <div class="card-footer-tags-display auto-resize-line" data-max-size="11">${escapeCardText(card.card_footer_tags || '')}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            setTimeout(() => {
+                const area = container.querySelector('.auto-resize-area');
+                if (area && typeof window.resizeCardText === 'function') window.resizeCardText(area);
+                
+                container.querySelectorAll('.auto-resize-line').forEach(el => {
+                    if (typeof window.resizeSingleLineText === 'function') window.resizeSingleLineText(el);
+                });
+            }, 10);
+        };
+
+        window.closeCardModal = function() {
+            document.getElementById('card-modal-overlay').classList.remove('active');
+        };
+
+        // --- УЛУЧШЕННЫЙ РЕСАЙЗ ТЕКСТА КАРТОЧКИ ---
+        // Жесткий "in-place" расчет: скрипт сжимает шрифт, пока высота текста не вместится в 230px
+        // (230px — это 100% точное внутреннее пространство для текста в полностью открытой карточке).
+        window.resizeCardText = function(area) {
+            if (!area || area.clientWidth === 0) return; 
+            
+            let currentFS = parseInt(area.getAttribute('data-max-size')) || 14;
+            const lhRatio = 1.7; 
+            const targetHeight = 230; 
+
+            const update = (fs) => {
+                area.style.fontSize = fs + 'px';
+                area.style.setProperty('--lh', (fs * lhRatio) + 'px');
+            };
+
+            update(currentFS);
+            
+            // Даже если карточка визуально скрыта/сжата до 68px, area.scrollHeight всегда
+            // отдаст реальную высоту всего содержимого.
+            while (area.scrollHeight > targetHeight && currentFS > 8) {
+                currentFS -= 0.5;
+                update(currentFS);
+            }
+        };
+
+        // Абсолютно точный метод ресайза названий: 
+        // Если текст влезает - не трогаем, если нет - аккуратно сжимаем.
+        window.resizeSingleLineText = function(el) {
+            if (!el || el.clientWidth === 0) return;
+            
+            let ruler = document.getElementById('single-line-ruler');
+            if (!ruler) {
+                ruler = document.createElement('div');
+                ruler.id = 'single-line-ruler';
+                ruler.style.position = 'absolute';
+                ruler.style.visibility = 'hidden';
+                ruler.style.whiteSpace = 'nowrap'; 
+                ruler.style.width = 'auto'; 
+                ruler.style.pointerEvents = 'none';
+                ruler.style.top = '-9999px';
+                ruler.style.left = '-9999px';
+                document.body.appendChild(ruler);
+            }
+
+            const style = window.getComputedStyle(el);
+            ruler.style.fontFamily = style.fontFamily;
+            ruler.style.fontWeight = style.fontWeight;
+            ruler.style.letterSpacing = style.letterSpacing;
+            ruler.style.textTransform = style.textTransform;
+            
+            ruler.textContent = el.textContent || el.innerText;
+
+            let currentFS = parseInt(el.getAttribute('data-max-size'));
+            if (!currentFS) {
+                currentFS = el.classList.contains('card-footer-tags-display') ? 11 : 15;
+            }
+
+            ruler.style.fontSize = currentFS + 'px';
+            
+            // Запас в 4 пикселя, чтобы не допустить обрезки в "..." до того, как сработает скрипт
+            const targetWidth = el.clientWidth - 4; 
+
+            while (ruler.offsetWidth > targetWidth && currentFS > 6) {
+                currentFS -= 0.5;
+                ruler.style.fontSize = currentFS + 'px';
+            }
+
+            el.style.fontSize = currentFS + 'px';
+        };
+
+        // --- СВЯЗЬ С БАЗОЙ ---
+        // Лист периодически запрашивает обновления с проверкой доступа.
+        // Если оно не установилось (бывает при плохой сети или блокировках), лист сам
+        // перезапрашивает данные каждые POLL_MS миллисекунд — обновления придут с задержкой, но придут.
+        const POLL_MS = 5000;
+        let lastRequestOk = null;  // последний запрос к базе прошёл (null — ещё не было)
+        let pollTimer = null;
+        let pendingSaves = 0;      // сохранения в процессе — пока они идут, опрос не перетирает поля
+        let loadInFlight = false;  // запрос уже идёт — при медленной сети не плодим новые
+
+        // Значок состояния связи
+        function updateConnStatus() {
+            if (!charId) return;
+            let badge = document.getElementById('conn-status');
+            if (!badge) {
+                badge = document.createElement('div');
+                badge.id = 'conn-status';
+                badge.style.cssText = 'position: fixed; left: 12px; bottom: calc(62px + env(safe-area-inset-bottom)); z-index: 1500; ' +
+                    'background: rgba(56, 51, 47, 0.85); color: #fbf6ec; padding: 4px 10px; border-radius: 12px; ' +
+                    'font-family: sans-serif; font-size: 11px; pointer-events: none;';
+                document.body.appendChild(badge);
+                const printStyle = document.createElement('style');
+                printStyle.textContent = '@media print { #conn-status, #notice-toast { display: none !important; } }';
+                document.head.appendChild(printStyle);
+            }
+            let color, label;
+            if (lastRequestOk === false) { color = '#d46a66'; label = 'Нет связи'; }
+            else if (pollTimer && lastRequestOk) { color = '#e0b85a'; label = 'Обновления с задержкой'; }
+            else { color = '#e0b85a'; label = 'Загрузка…'; }
+            badge.innerHTML = `<span style="color: ${color};">●</span> ${label}`;
+        }
+
+        // Раскладывает данные персонажа по полям (поле, которое сейчас редактируют, не трогаем)
+        function applyCharacter(character) {
+            renderMana(character.mana_dice || []);
+            for (const key in character) {
+                if (key === 'notes') { notesEditor.setHtml(character[key]); continue; }
+                const input = document.getElementById(key);
+                if (input && document.activeElement !== input) {
+                    input.value = character[key] || '';
+                    if (input.classList.contains('mobile-line-textarea')) {
+                        autoExpandTextarea(input);
+                        if (typeof window.updateInputDisplay === 'function') window.updateInputDisplay(key);
+                    }
+                }
+            }
+        }
+
+        // 1. ЗАГРУЗКА ИЗ БАЗЫ (Лист персонажа). Возвращает ошибку или null
+        async function loadCharacter() {
+            if (!charId || loadInFlight) return null;
+            loadInFlight = true;
+            const { data, error } = await supabase.from('characters').select('*').eq('id', charId);
+            loadInFlight = false;
+            lastRequestOk = !error;
+            if (!error && !data?.length) {
+            stopPolling();
+                showSheetUnavailable();
+            return null;
+        }
+        if (!error && pendingSaves === 0) {
+            applyCharacter(data[0]);
+            tableLink.href = campaignUrl('table.html?sheet=' + encodeURIComponent(charId), data[0].campaign_id);
+            document.getElementById('open-map-btn').href = campaignUrl('map.html?id=' + encodeURIComponent(charId), data[0].campaign_id);
+        }
+            updateConnStatus();
+            return error;
+        }
+
+        function startPolling() {
+            if (!pollTimer) pollTimer = setInterval(loadCharacter, POLL_MS);
+        }
+
+        function stopPolling() {
+            clearInterval(pollTimer);
+            pollTimer = null;
+        }
+
+        // 2. СОХРАНЕНИЕ В БАЗУ (Лист персонажа)
+        async function saveField(fieldId, value) {
+            if (!fieldId || !charId) return;
+            pendingSaves++;
+            const { data, error } = await supabase.from('characters').update({ [fieldId]: value }).eq('id', charId).select('id').maybeSingle();
+            pendingSaves--;
+            if (!error && !data) {
+                loadCharacter();
+                return;
+            }
+            // PGRST204 — такого столбца нет в таблице (поле не хранится в базе), это не ошибка
+            if (error && error.code !== 'PGRST204') {
+                lastRequestOk = false;
+                showNotice('Не удалось сохранить: ' + error.message);
+            } else {
+                lastRequestOk = true;
+            }
+            updateConnStatus();
+        }
+
+        document.addEventListener('change', (event) => {
+            const target = event.target;
+            if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') saveField(target.id, target.value);
+        });
+
+        // Заметки с форматированием (lib/notes.js)
+        const notesEditor = setupNotesEditor({
+            editor: document.getElementById('notes'),
+            toolbar: document.getElementById('notes-toolbar'),
+            floating: false,
+            onSave: (html) => saveField('notes', html)
+        });
+
+        // Обновления и проверка доступа при каждом запросе.
+        if (charId) startPolling();
+
+        async function loadCards() {
+            if (!charId) return;
+            const { data: cards } = await supabase.from('cards').select('*').eq('owner_id', charId);
+            const container = document.getElementById('cards-container');
+            container.innerHTML = ''; 
+
+            if (!cards || cards.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: #8a807a; margin-top: 40px; font-size: 14px;">Нет активных карточек.</p>';
+                return;
+            }
+
+            cards.forEach(card => {
+                const safeTheme = escapeCardText(card.theme?.trim());
+                const html = `
+                    <div class="card">
+                        <div class="card-frame">
+                            <div class="card-header">
+                                <div class="card-title-box">
+                                    <div class="card-label-display">${escapeCardText(card.card_label || 'НАВЫК')}</div>
+                                    <div class="card-title-display auto-resize-line" data-max-size="15">${escapeCardText(card.card_title || 'Без названия')}</div>
+                                </div>
+                                <div class="card-tag-box"><div class="card-tag-display">${escapeCardText(card.card_tag || '')}</div></div>
+                            </div>
+                            <div class="card-body ${safeTheme}">
+                                <div class="card-rich-text auto-resize-area" data-max-size="14">${window.parseCardLinks(card.card_description || '')}</div>
+                            </div>
+                            <div class="card-footer">
+                                <div class="footer-label">ТЭГИ</div>
+                                <div class="card-footer-tags-display auto-resize-line" data-max-size="11">${escapeCardText(card.card_footer_tags || '')}</div>
+                            </div>
+                        </div>
+                    </div>`;
+                container.insertAdjacentHTML('beforeend', html);
+            });
+
+            // Логика раскрытия (без ресайза текста внутри клика, так как он уже идеального размера!)
+            container.querySelectorAll('.card').forEach(card => {
+                card.addEventListener('click', function(e) {
+                    if (e.target.classList.contains('card-link')) return; 
+
+                    if (container.classList.contains('compact-mode')) {
+                        if (this.classList.contains('expanded')) {
+                            this.classList.remove('expanded'); 
+                        } else {
+                            container.querySelectorAll('.card').forEach(c => c.classList.remove('expanded'));
+                            this.classList.add('expanded');
+                        }
+                    }
+                });
+            });
+            
+            // Если вкладка активна сразу при загрузке, вычисляем размер
+            setTimeout(() => {
+                container.querySelectorAll('.auto-resize-area').forEach(el => window.resizeCardText(el));
+                container.querySelectorAll('.auto-resize-line').forEach(el => window.resizeSingleLineText(el));
+            }, 10);
+        }
+
+        window.setupInputLinks(); 
+        updateConnStatus();
+        loadCharacter().then(error => { if (error) showNotice('Не удалось загрузить лист: ' + error.message); });
+        loadCards();
+    }
+
+        const access = await requireGameAccess();
+        if (access) {
+            const charId = new URLSearchParams(location.search).get('id');
+            if (charId) startSheet(access, charId);
+            else await showGameLobby(access, 'mobile.html');
+        }
+    </script>
+</body>
+</html>

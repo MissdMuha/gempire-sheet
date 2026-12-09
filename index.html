@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Лист Персонажа - Gempire Roll</title>
+    <style>
+        /* Сброс и жесткий контроль размеров */
+        * {
+            box-sizing: border-box;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        body {
+            background-color: #2b2b2b;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            color: #453f3c;
+        }
+        
+        /* Параметры под А4 */
+        .sheet {
+            background-color: #fbf6ec; 
+            width: 210mm; 
+            height: 297mm; 
+            padding: 10mm 15mm; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+            position: relative;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        
+        .serif-font {
+            font-family: 'Georgia', 'Times New Roman', serif;
+        }
+
+       /* Компактная кнопка переключения версий */
+        .switch-version-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background-color: #453f3c;
+            color: #fbf6ec;
+            border: 1px solid rgba(251, 246, 236, 0.2);
+            padding: 8px 10px;
+            border-radius: 6px;
+            font-size: 18px; 
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            z-index: 1000;
+            transition: background-color 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .switch-version-btn:hover {
+            background-color: #635a55;
+        }
+        /* Кнопка карты похода — под кнопкой версии для телефона */
+        .open-map-btn { top: 68px; text-decoration: none; }
+
+        @page { size: A4; margin: 0; }
+        @media print {
+            body { background-color: transparent; padding: 0; margin: 0; }
+            .sheet { box-shadow: none; border-radius: 0; width: 210mm; height: 297mm; page-break-after: always; }
+            input { background: transparent !important; }
+            .cards-view-section { margin-top: 0; }
+            .switch-version-btn { display: none; } 
+        }
+
+        /* Шапка */
+        .header-grid {
+            display: grid;
+            grid-template-columns: 2.5fr 1fr 1fr 1.2fr; 
+            gap: 20px;
+            margin-bottom: 14px;
+        }
+        .header-cell {
+            border-bottom: 2px solid #453f3c;
+            height: 52px; 
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding-bottom: 2px;
+        }
+        .header-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            font-weight: bold;
+            letter-spacing: 1px;
+            color: #7a706a;
+            text-align: center;
+        }
+        .header-input {
+            background: transparent;
+            border: none;
+            outline: none;
+            font-family: 'Georgia', serif;
+            font-size: 22px; 
+            font-weight: bold;
+            color: #2c2825; 
+            width: 100%;
+            padding: 0;
+            text-align: center;
+        }
+
+        /* Обёртка для разделенных полей ХП и Воли */
+        .split-input-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+        }
+        .split-slash {
+            font-family: 'Georgia', serif;
+            font-size: 20px;
+            font-weight: normal;
+            color: #7a706a;
+            margin: 0 4px;
+        }
+        
+        /* Характеристики */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 14px;
+        }
+        
+        .bg-flesh { background-color: #f7e6ea; border: 1.5px solid #d4a3ae; }  
+        .bg-will { background-color: #efe3fa; border: 1.5px solid #bfa5df; } 
+        .bg-method { background-color: #e3f0fa; border: 1.5px solid #a5c6df; } 
+
+        .stat-box {
+            padding: 8px 15px; 
+            border-radius: 8px; 
+            font-weight: bold;
+            font-size: 15px;
+            letter-spacing: 1px;
+            display: flex;
+            justify-content: space-between; 
+            align-items: center;
+        }
+        
+        .stat-value {
+            width: 42px;
+            height: 42px;
+            background: #ffffff;
+            border: 1.5px solid #453f3c;
+            border-radius: 6px; 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .stat-input {
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            border: none;
+            outline: none;
+            text-align: center;
+            font-size: 22px; 
+            font-family: 'Georgia', serif;
+            font-weight: bold;
+            color: #2c2825;
+        }
+
+        /* Разделы */
+        .section-wrapper {
+            border: 1.5px solid #453f3c;
+            border-radius: 8px;
+            margin-bottom: 14px;
+            overflow: hidden; 
+            background-color: #fbf6ec;
+        }
+
+        .section-header {
+            background-color: #635a55; 
+            color: #fbf6ec; 
+            padding: 6px 12px;
+            font-weight: bold;
+            font-size: 13px;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            letter-spacing: 1px;
+            border-bottom: 1.5px solid #453f3c;
+        }
+
+        .skill-desc {
+            font-size: 11px;
+            font-weight: normal;
+            color: #dcd3cb; 
+            margin-left: auto;
+            text-transform: none;
+            letter-spacing: 0;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .tier-1-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+        }
+        .tier-1-col {
+            border-right: 1.5px solid #453f3c;
+            padding: 8px 12px; 
+            display: flex;
+            flex-direction: column;
+        }
+        .tier-1-col:last-child { border-right: none; }
+        
+        .tier-2-box {
+            padding: 8px 12px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .bottom-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr; 
+            gap: 15px;
+            margin-bottom: 14px;
+        }
+        
+        .column-box {
+            border: 1.5px solid #453f3c;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background-color: #fbf6ec;
+        }
+
+        .column-header {
+            background-color: #e3ddd7; 
+            border-bottom: 1.5px solid #453f3c;
+            padding: 6px 12px;
+            font-weight: bold;
+            font-size: 13px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .column-content {
+            padding: 8px 12px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .line-input {
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid #d4cdc5; 
+            height: 30px; 
+            outline: none;
+            font-family: 'Trebuchet MS', 'Segoe UI', sans-serif; 
+            font-size: 16px; 
+            font-weight: 600; 
+            color: #38332f;
+            padding: 0 2px;
+            width: 100%;
+            transition: background-color 0.2s;
+        }
+        
+        .line-input:focus {
+            background-color: rgba(255, 255, 255, 0.5);
+            border-bottom: 1px solid #a39b94; 
+        }
+
+        .equipment-box {
+            border: 1.5px solid #453f3c;
+            border-radius: 8px;
+            overflow: hidden;
+            background-color: #fbf6ec;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- СТИЛИ ДЛЯ КАРТОЧЕК --- */
+        .cards-view-section {
+            margin-top: 40px;
+            width: 210mm; 
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .cards-container {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: flex-start;
+        }
+
+        /* --- КНОПКА И СТИЛИ КОМПАКТНОГО РЕЖИМА --- */
+        .compact-toggle-btn {
+            background: #453f3c; border: 1px solid rgba(251, 246, 236, 0.3); color: #fbf6ec;
+            border-radius: 6px; padding: 6px 12px; cursor: pointer; font-size: 13px; font-weight: bold;
+            font-family: 'Segoe UI', Tahoma, sans-serif; transition: all 0.2s;
+            display: flex; align-items: center; gap: 6px; text-transform: uppercase; letter-spacing: 1px;
+        }
+        .compact-toggle-btn:hover { background: #635a55; }
+        .compact-toggle-btn.active { background: #a5c6df; color: #2b2b2b; border-color: #a5c6df; }
+
+        .cards-container.compact-mode {
+            gap: 15px; 
+            align-items: flex-start; 
+        }
+        .cards-container.compact-mode .card {
+            height: 68px; 
+            min-height: 68px;
+            cursor: pointer;
+            overflow: hidden;
+            transition: height 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
+            margin-bottom: 0;
+        }
+        .cards-container.compact-mode .card.expanded {
+            height: 88.9mm;
+            min-height: 88.9mm;
+            cursor: default;
+        }
+
+        .card {
+            background-color: #fbf6ec; 
+            width: 63.5mm;
+            height: 88.9mm;
+            min-height: 88.9mm;
+            border: 1px solid rgba(69, 63, 60, 0.1);
+            border-radius: 8px;
+            display: flex;
+            padding: 2.2mm; 
+            position: relative;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.5);
+            page-break-inside: avoid;
+        }
+
+        .card-frame {
+            flex-grow: 1;
+            border: 2px solid #453f3c; 
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .card-header {
+            background-color: #635a55;
+            padding: 8px 10px 6px 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #453f3c;
+            height: 48px;
+            flex-shrink: 0;
+        }
+
+        .card-title-box { flex-grow: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+        .card-label-display {
+            font-size: 9px; text-transform: uppercase; font-weight: bold;
+            letter-spacing: 0.5px; color: #dcd3cb;
+        }
+
+        .card-title-display {
+            font-family: 'Constantia', 'Georgia', serif; font-size: 15px; font-weight: bold;
+            color: #fbf6ec; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+
+        .card-tag-box {
+            width: 30px; height: 30px; 
+            background-color: #fbf6ec; 
+            border: 1px solid #453f3c; 
+            border-radius: 5px;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+            box-shadow: inset 1px 1px 3px rgba(0, 0, 0, 0.3), inset -1px -1px 2px rgba(255, 255, 255, 0.8);
+        }
+
+        .card-tag-display {
+            font-size: 16px; 
+            font-family: 'Constantia', 'Georgia', serif; font-weight: bold;
+            color: #2c2825;
+            line-height: 1;
+            transform: translateY(0.5px); 
+        }
+
+        /* Темы карточек */
+        .flesh-theme { background-color: #f7e6ea; }
+        .will-theme  { background-color: #efe3fa; }
+        .method-theme { background-color: #e3f0fa; }
+
+        .card-body {
+            flex-grow: 1;
+            position: relative;
+            padding: 0 10px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-rich-text {
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            font-family: 'Constantia', 'Cambria', 'Georgia', serif;
+            font-size: 14px; 
+            font-weight: 400;
+            color: #2c2825;
+            padding: 0;
+            overflow: hidden;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            
+            --lh: 24px; 
+            line-height: var(--lh);
+
+            background-image: repeating-linear-gradient(
+                transparent,
+                transparent calc(var(--lh) - 1px),
+                rgba(69, 63, 60, 0.15) calc(var(--lh) - 1px),
+                rgba(69, 63, 60, 0.15) var(--lh)
+            );
+            background-attachment: local;
+        }
+
+        .card-rich-text b, .card-rich-text strong {
+            font-weight: 800;
+            color: #000;
+        }
+
+        .card-footer {
+            border-top: 1px dashed rgba(69, 63, 60, 0.25);
+            padding: 3px 10px 5px 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            height: 36px;
+            flex-shrink: 0;
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .footer-label {
+            font-size: 7px;
+            font-weight: 800;
+            color: #8a807a;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            margin-bottom: 1px;
+        }
+
+        .card-footer-tags-display {
+            font-family: 'Segoe UI', sans-serif;
+            font-size: 11px;
+            font-weight: bold;
+            color: #453f3c;
+            text-transform: uppercase;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            width: 100%;
+        }
+
+        /* --- СТИЛИ ДЛЯ ВСПЛЫВАЮЩИХ КАРТОЧЕК --- */
+        .card-link {
+            color: #4a76a8; 
+            text-decoration: underline;
+            text-decoration-style: dashed;
+            cursor: pointer;
+            font-weight: bold;
+            transition: color 0.2s;
+        }
+        .card-link:hover { color: #2c4a6b; }
+
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.75);
+            display: none; justify-content: center; align-items: center;
+            z-index: 2000; opacity: 0; transition: opacity 0.2s;
+        }
+        .modal-overlay.active { display: flex; opacity: 1; }
+        
+        .modal-content {
+            position: relative;
+            transform: scale(1.1); 
+        }
+        
+        @media (max-width: 768px) {
+            .modal-content { transform: scale(1); } 
+        }
+
+        .modal-close-btn {
+            position: absolute; top: -35px; right: -20px;
+            background: transparent; border: none; color: #fbf6ec;
+            font-size: 30px; cursor: pointer; font-weight: bold;
+        }
+
+        /* --- Панель оформления заметок --- */
+        .notes-toolbar {
+            display: flex; gap: 2px; background: #453f3c; border-radius: 6px; padding: 3px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+        }
+        .notes-toolbar button {
+            background: transparent; border: none; color: #fbf6ec; font-family: 'Georgia', serif; font-size: 15px;
+            min-width: 34px; height: 30px; padding: 0 8px; border-radius: 4px; cursor: pointer;
+        }
+        .notes-toolbar button:hover { background: rgba(251, 246, 236, 0.12); }
+        .notes-toolbar button.active { background: rgba(251, 246, 236, 0.28); }
+        .notes-toolbar.floating { position: absolute; z-index: 1600; display: none; }
+        .notes-toolbar.floating.visible { display: flex; }
+
+        /* --- Страница 2: снаряжение и заметки --- */
+        .sheet + .sheet { margin-top: 20px; }
+        /* Страница растёт вместе с заметками; при печати остаток переносится на следующие листы */
+        .sheet.page-2 { height: auto; min-height: 297mm; overflow: visible; display: flex; flex-direction: column; gap: 14px; }
+        .equip-2col { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; padding: 8px 12px; }
+        .equip-2col > div { display: flex; flex-direction: column; }
+        .notes-box { flex: 1; }
+        .notes-hint {
+            float: right; font-family: 'Segoe UI', sans-serif; font-size: 11px; font-weight: normal;
+            letter-spacing: 0; text-transform: none; color: #8a807a;
+        }
+        .notes-editor {
+            flex: 1; outline: none; margin-top: 8px; padding: 0 12px 30px;
+            line-height: 30px; font-family: 'Trebuchet MS', 'Segoe UI', sans-serif; font-size: 15px; color: #2c2825;
+            overflow-wrap: break-word;
+            background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 29px, #d4cdc5 29px, #d4cdc5 30px);
+        }
+        .notes-editor h3 { margin: 0; font-family: 'Georgia', serif; font-size: 18px; line-height: 30px; color: #453f3c; }
+        .notes-editor div, .notes-editor p { margin: 0; }
+        .notes-editor:empty::before { content: attr(data-placeholder); color: #a89f97; }
+        @media print {
+            .notes-toolbar, .notes-hint { display: none !important; }
+            .sheet + .sheet { margin-top: 0; }
+            .notes-editor:empty::before { content: none; }
+            /* Длинные заметки: отступы листа и рамка блока повторяются на каждой следующей странице */
+            .sheet.page-2, .notes-box { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+        }
+    </style>
+<link rel="stylesheet" href="lib/mana.css">
+</head>
+<body>
+    
+    <button class="switch-version-btn" onclick="window.location.href='mobile.html' + window.location.search">
+        📱
+    </button>
+    <a class="switch-version-btn open-map-btn" id="open-map-btn" href="map.html" title="Карта похода">🗺</a>
+
+    <div class="sheet">
+        <div class="header-grid serif-font">
+            <div class="header-cell">
+                <div class="header-label">Имя персонажа</div>
+                <input type="text" id="char_name" class="header-input auto-resize" data-max-size="22">
+            </div>
+            <div class="header-cell">
+                <div class="header-label">ХП</div>
+                <div class="split-input-wrapper">
+                    <input type="text" id="hp_current" class="header-input auto-resize" data-max-size="22">
+                    <span class="split-slash">/</span>
+                    <input type="text" id="hp_max" class="header-input auto-resize" data-max-size="22">
+                </div>
+            </div>
+            <div class="header-cell">
+                <div class="header-label">Броня</div>
+                <input type="text" id="armor" class="header-input auto-resize" data-max-size="22">
+            </div>
+            <div class="header-cell">
+                <div class="header-label">Очки воли</div>
+                <div class="split-input-wrapper">
+                    <input type="text" id="willpower_current" class="header-input auto-resize" data-max-size="22">
+                    <span class="split-slash">/</span>
+                    <input type="text" id="willpower_max" class="header-input auto-resize" data-max-size="22">
+                </div>
+            </div>
+        </div>
+
+        <div class="stats-grid serif-font">
+            <div class="stat-box bg-flesh">
+                <span>ПЛОТЬ</span>
+                <div class="stat-value">
+                    <input type="text" id="stat_flesh" class="stat-input auto-resize" data-max-size="22" maxlength="4">
+                </div>
+            </div>
+            <div class="stat-box bg-will">
+                <span>ВОЛЯ</span>
+                <div class="stat-value">
+                    <input type="text" id="stat_will" class="stat-input auto-resize" data-max-size="22" maxlength="4">
+                </div>
+            </div>
+            <div class="stat-box bg-method">
+                <span>МЕТОД</span>
+                <div class="stat-value">
+                    <input type="text" id="stat_method" class="stat-input auto-resize" data-max-size="22" maxlength="4">
+                </div>
+            </div>
+        </div>
+
+        <div class="section-wrapper">
+            <div class="section-header serif-font">
+                Первая ступень 
+                <span class="skill-desc">Успех на 5+ для (1), 4+ для (2), 3+ для (3)</span>
+            </div>
+            <div class="tier-1-grid">
+                <div class="tier-1-col bg-flesh">
+                    <input type="text" id="t1_flesh_1" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="t1_flesh_2" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="t1_flesh_3" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="t1_flesh_4" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="t1_flesh_5" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="t1_flesh_6" class="line-input auto-resize" data-max-size="16">
+                </div>
+                <div class="tier-1-col bg-will">
+                    <input type="text" id="t1_will_1" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="t1_will_2" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="t1_will_3" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="t1_will_4" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="t1_will_5" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="t1_will_6" class="line-input auto-resize" data-max-size="16">
+                </div>
+                <div class="tier-1-col bg-method">
+                    <input type="text" id="t1_method_1" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="t1_method_2" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="t1_method_3" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="t1_method_4" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="t1_method_5" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="t1_method_6" class="line-input auto-resize" data-max-size="16">
+                </div>
+            </div>
+        </div>
+
+        <div class="section-wrapper">
+            <div class="section-header serif-font">
+                Вторая ступень 
+                <span class="skill-desc">Добавляют (X)к6 к проверкам. Открывают особые способности</span>
+            </div>
+            <div class="tier-2-box">
+                <input type="text" id="t2_1" class="line-input auto-resize" data-max-size="16">
+                <input type="text" id="t2_2" class="line-input auto-resize" data-max-size="16">
+                <input type="text" id="t2_3" class="line-input auto-resize" data-max-size="16">
+                <input type="text" id="t2_4" class="line-input auto-resize" data-max-size="16">
+                <input type="text" id="t2_5" class="line-input auto-resize" data-max-size="16">
+                <input type="text" id="t2_6" class="line-input auto-resize" data-max-size="16">
+                <input type="text" id="t2_7" class="line-input auto-resize" data-max-size="16">
+                <input type="text" id="t2_8" class="line-input auto-resize" data-max-size="16">
+                <input type="text" id="t2_9" class="line-input auto-resize" data-max-size="16">
+                <input type="text" id="t2_10" class="line-input auto-resize" data-max-size="16">
+                <input type="text" id="t2_11" class="line-input auto-resize" data-max-size="16">
+                <input type="text" id="t2_12" class="line-input auto-resize" data-max-size="16">
+            </div>
+        </div>
+
+        <div class="bottom-grid">
+            <div class="column-box">
+                <div class="column-header serif-font">ТРЕТЬЯ СТУПЕНЬ</div>
+                <div class="column-content">
+                    <input type="text" id="t3_1" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="t3_2" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="t3_3" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="t3_4" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="t3_5" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="t3_6" class="line-input auto-resize" data-max-size="16">
+                </div>
+            </div>
+            <div class="column-box">
+                <div class="column-header serif-font">ДОГМЫ И НАВЫКИ ДОГМ</div>
+                <div class="column-content">
+                    <input type="text" id="dogma_1" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="dogma_2" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="dogma_3" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="dogma_4" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="dogma_5" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="dogma_6" class="line-input auto-resize" data-max-size="16">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Страница 2: снаряжение и заметки -->
+    <div class="sheet page-2">
+        <div class="column-box">
+            <div class="column-header serif-font">СНАРЯЖЕНИЕ И ПРЕДМЕТЫ</div>
+            <div class="equip-2col">
+                <div>
+                    <input type="text" id="equip_1" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="equip_2" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="equip_3" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="equip_4" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="equip_5" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="equip_6" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="equip_7" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="equip_8" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="equip_9" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="equip_10" class="line-input auto-resize" data-max-size="16">
+                </div>
+                <div>
+                    <input type="text" id="equip_11" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="equip_12" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="equip_13" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="equip_14" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="equip_15" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="equip_16" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="equip_17" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="equip_18" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="equip_19" class="line-input auto-resize" data-max-size="16">
+                    <input type="text" id="equip_20" class="line-input auto-resize" data-max-size="16">
+                </div>
+            </div>
+        </div>
+        <div class="column-box notes-box">
+            <div class="column-header serif-font">Заметки <span class="notes-hint">Выделите текст, чтобы сделать его жирным, курсивом или заголовком</span></div>
+            <div id="notes" class="notes-editor" contenteditable="true" spellcheck="true" data-placeholder="Записи по сессиям, NPC, зацепки…"></div>
+        </div>
+    </div>
+    <div id="notes-toolbar" class="notes-toolbar floating">
+        <button type="button" data-cmd="bold" title="Жирный (Ctrl+B)"><b>Ж</b></button>
+        <button type="button" data-cmd="italic" title="Курсив (Ctrl+I)"><i>К</i></button>
+        <button type="button" data-cmd="heading" title="Заголовок">Заголовок</button>
+    </div>
+
+    <div class="cards-view-section">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #635a55; padding-bottom: 10px; margin-bottom: 10px;">
+            <h2 style="color: #fbf6ec; font-family: 'Georgia', serif; margin: 0;">Инвентарь Способностей</h2>
+            <button id="compact-toggle-btn" class="compact-toggle-btn" title="Компактный вид" onclick="window.toggleCompactMode()">
+                🗂️ Списки
+            </button>
+        </div>
+        <div id="cards-container" class="cards-container">
+            </div>
+    </div>
+
+    <div id="card-modal-overlay" class="modal-overlay" onclick="closeCardModal()">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <button class="modal-close-btn" onclick="closeCardModal()">×</button>
+            <div id="modal-card-container">
+                </div>
+        </div>
+    </div>
+
+    <script>
+        // Скрипт переключения компактного режима
+        window.toggleCompactMode = function() {
+            const btn = document.getElementById('compact-toggle-btn');
+            const container = document.getElementById('cards-container');
+            
+            container.classList.toggle('compact-mode');
+            btn.classList.toggle('active');
+            
+            // При смене режима сворачиваем все карточки
+            container.querySelectorAll('.card').forEach(card => card.classList.remove('expanded'));
+        };
+
+        // Ресайз для полей листа персонажа
+        function resizeText(input) {
+            let ruler = document.getElementById('text-ruler');
+            if (!ruler) {
+                ruler = document.createElement('span');
+                ruler.id = 'text-ruler';
+                ruler.style.position = 'absolute';
+                ruler.style.visibility = 'hidden';
+                ruler.style.whiteSpace = 'pre';
+                document.body.appendChild(ruler);
+            }
+
+            const style = window.getComputedStyle(input);
+            ruler.style.fontFamily = style.fontFamily;
+            ruler.style.fontWeight = style.fontWeight;
+            ruler.style.letterSpacing = style.letterSpacing;
+            ruler.style.textTransform = style.textTransform;
+
+            ruler.textContent = input.value || "A";
+
+            const maxFontSize = parseInt(input.getAttribute('data-max-size')) || 16;
+            const minFontSize = 8; 
+            let currentFontSize = maxFontSize;
+
+            ruler.style.fontSize = currentFontSize + 'px';
+            const targetWidth = input.clientWidth - 6;
+
+            while (ruler.offsetWidth > targetWidth && currentFontSize > minFontSize) {
+                currentFontSize--;
+                ruler.style.fontSize = currentFontSize + 'px';
+            }
+
+            input.style.fontSize = currentFontSize + 'px';
+
+            // Обновляем слой предпросмотра для ссылок, если размер шрифта изменился
+            if (input.classList.contains('line-input') && typeof window.updateInputDisplay === 'function') {
+                window.updateInputDisplay(input.id);
+            }
+        }
+
+        // Авто-ресайз многострочного текста (тело карточки)
+        window.resizeCardText = function(area) {
+            // Если карточка скрыта или не имеет ширины, ничего не делаем
+            if (!area || area.clientWidth === 0) return; 
+            
+            let currentFS = parseInt(area.getAttribute('data-max-size')) || 14;
+            const lhRatio = 1.7; 
+            // Жестко заданная доступная высота текста для раскрытой карточки (в пикселях)
+            const targetHeight = 230; 
+
+            const update = (fs) => {
+                area.style.fontSize = fs + 'px';
+                area.style.setProperty('--lh', (fs * lhRatio) + 'px');
+            };
+
+            update(currentFS);
+            
+            // Если высота самого текста больше доступного места, сжимаем его
+            while (area.scrollHeight > targetHeight && currentFS > 8) {
+                currentFS -= 0.5;
+                update(currentFS);
+            }
+        };
+
+        // Универсальный 100% точный метод ресайза однострочного текста (Названия и Тэги карточек)
+        window.resizeSingleLineText = function(el) {
+            if (!el || el.clientWidth === 0) return;
+            
+            let ruler = document.getElementById('single-line-ruler');
+            if (!ruler) {
+                ruler = document.createElement('div');
+                ruler.id = 'single-line-ruler';
+                ruler.style.position = 'absolute';
+                ruler.style.visibility = 'hidden';
+                ruler.style.whiteSpace = 'nowrap';
+                ruler.style.pointerEvents = 'none';
+                ruler.style.top = '-9999px';
+                ruler.style.left = '-9999px';
+                document.body.appendChild(ruler);
+            }
+
+            const style = window.getComputedStyle(el);
+            ruler.style.fontFamily = style.fontFamily;
+            ruler.style.fontWeight = style.fontWeight;
+            ruler.style.letterSpacing = style.letterSpacing;
+            ruler.style.textTransform = style.textTransform;
+            
+            ruler.textContent = el.textContent || el.innerText;
+
+            let currentFS = parseInt(el.getAttribute('data-max-size'));
+            if (!currentFS) {
+                currentFS = el.classList.contains('card-footer-tags-display') ? 11 : 15;
+            }
+
+            ruler.style.fontSize = currentFS + 'px';
+            
+            // Буфер 4px от текущей ширины блока для защиты от обрезания в "..."
+            const targetWidth = el.clientWidth - 4; 
+
+            // Сжимаем ТОЛЬКО если текст шире, чем контейнер (шрифт остается базовым, если он вмещается)
+            while (ruler.getBoundingClientRect().width > targetWidth && currentFS > 6) {
+                currentFS -= 0.5;
+                ruler.style.fontSize = currentFS + 'px';
+            }
+
+            el.style.fontSize = currentFS + 'px';
+        };
+
+        document.querySelectorAll('.auto-resize').forEach(input => {
+            input.addEventListener('input', function() { resizeText(this); });
+            window.addEventListener('resize', function() { resizeText(input); });
+            setTimeout(() => resizeText(input), 50);
+        });
+    </script>
+    <script type="module">
+    import { supabase } from './lib/backend.js';
+    import { requireGameAccess, addAccountControls, campaignUrl, showGameLobby, showSheetUnavailable } from './lib/access.js';
+    import { escapeCardText, formatCardHtml } from './lib/card-html.js'
+    import { setupNotesEditor } from './lib/notes.js'
+
+    import { sheetMana } from './lib/mana.js';
+
+function startSheet(access, charId) {
+    const accountControls = addAccountControls(access);
+    const manaPanel = document.createElement('details');
+    manaPanel.id = 'mana';
+    manaPanel.open = location.hash === '#mana';
+    accountControls.after(manaPanel);
+    const renderMana = sheetMana(manaPanel, supabase, charId, access.isMaster);
+    const tableLink = document.createElement('a');
+    tableLink.textContent = 'Игровой стол';
+    tableLink.href = campaignUrl('table.html?sheet=' + encodeURIComponent(charId), access.campaign?.id);
+    accountControls.prepend(tableLink);
+
+    // Всплывающее сообщение об ошибке (например, пропал интернет и правка не сохранилась)
+    function showNotice(text) {
+        let box = document.getElementById('notice-toast');
+        if (!box) {
+            box = document.createElement('div');
+            box.id = 'notice-toast';
+            box.style.cssText = 'position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); max-width: 90vw; ' +
+                'background: #8b3a3a; color: #fbf6ec; padding: 10px 16px; border-radius: 6px; font-family: sans-serif; ' +
+                'font-size: 14px; box-shadow: 0 4px 10px rgba(0,0,0,0.5); z-index: 3000;';
+            document.body.appendChild(box);
+        }
+        box.textContent = text;
+        box.style.display = 'block';
+        clearTimeout(box.hideTimer);
+        box.hideTimer = setTimeout(() => { box.style.display = 'none'; }, 6000);
+    }
+
+    // Обработка гиперссылок [[Название]]
+    window.parseCardLinks = text => formatCardHtml(text, { clickable: true });
+
+    // Открытие модального окна с карточкой
+    window.openCardModal = async function(title) {
+        const overlay = document.getElementById('card-modal-overlay');
+        const container = document.getElementById('modal-card-container');
+        container.innerHTML = '<div style="color: #fbf6ec; font-family: sans-serif; background: #38332f; padding: 20px; border-radius: 8px;">Ищем способность...</div>';
+        overlay.classList.add('active');
+
+        // Ищем в базе
+        const { data, error } = await supabase.from('cards').select('*').ilike('card_title', title).eq('owner_id', charId).limit(1);
+
+        if (error || !data || data.length === 0) {
+            container.innerHTML = `<div style="background: #fbf6ec; padding: 20px; border-radius: 8px; color: #453f3c; font-family: sans-serif;">Карточка <b>«${escapeCardText(title)}»</b> не найдена в базе.</div>`;
+            return;
+        }
+
+        const card = data[0];
+        const safeTheme = escapeCardText(card.theme?.trim());
+        
+        container.innerHTML = `
+            <div class="card" style="margin: 0; box-shadow: 0 10px 40px rgba(0,0,0,0.8);">
+                <div class="card-frame">
+                    <div class="card-header">
+                        <div class="card-title-box">
+                            <div class="card-label-display">${escapeCardText(card.card_label || 'НАВЫК')}</div>
+                            <div class="card-title-display auto-resize-line" data-max-size="15">${escapeCardText(card.card_title || 'Без названия')}</div>
+                        </div>
+                        <div class="card-tag-box"><div class="card-tag-display">${escapeCardText(card.card_tag || '')}</div></div>
+                    </div>
+                    <div class="card-body ${safeTheme}">
+                        <div class="card-rich-text auto-resize-area" data-max-size="14">${window.parseCardLinks(card.card_description || '')}</div>
+                    </div>
+                    <div class="card-footer ${safeTheme}">
+                        <div class="footer-label">ТЭГИ</div>
+                        <div class="card-footer-tags-display auto-resize-line" data-max-size="11">${escapeCardText(card.card_footer_tags || '')}</div>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        setTimeout(() => {
+            const area = container.querySelector('.auto-resize-area');
+            if (area && typeof window.resizeCardText === 'function') window.resizeCardText(area);
+            
+            container.querySelectorAll('.auto-resize-line').forEach(el => {
+                if (typeof window.resizeSingleLineText === 'function') window.resizeSingleLineText(el);
+            });
+        }, 10);
+    };
+
+    window.closeCardModal = function() {
+        document.getElementById('card-modal-overlay').classList.remove('active');
+    };
+
+    // --- МАГИЯ ДЛЯ ВСЕХ ПОЛЕЙ (Навыки, Догмы, Снаряжение) ---
+    window.setupInputLinks = function() {
+        const inputs = document.querySelectorAll('.line-input');
+        
+        inputs.forEach(input => {
+            const id = input.id;
+            if (!id) return;
+
+            const wrapper = document.createElement('div');
+            wrapper.style.position = 'relative';
+            wrapper.style.width = '100%';
+            
+            input.parentNode.insertBefore(wrapper, input);
+            wrapper.appendChild(input);
+
+            const display = document.createElement('div');
+            display.id = id + '_display';
+            display.className = input.className; 
+            display.style.cursor = 'text';
+            display.style.display = 'block'; 
+            display.style.lineHeight = '30px'; 
+            display.style.whiteSpace = 'pre'; 
+            display.style.overflow = 'hidden';
+            
+            display.style.position = 'absolute';
+            display.style.top = '0';
+            display.style.left = '0';
+            display.style.width = '100%';
+            display.style.height = '100%';
+            display.style.pointerEvents = 'auto'; 
+            
+            wrapper.insertBefore(display, input);
+
+            input.style.position = 'relative';
+            input.style.opacity = '0';
+            input.style.pointerEvents = 'none';
+
+            display.addEventListener('click', (e) => {
+                if (e.target.classList.contains('card-link')) return; 
+                display.style.display = 'none';
+                input.style.opacity = '1';
+                input.style.pointerEvents = 'auto';
+                input.focus();
+            });
+
+            input.addEventListener('blur', () => {
+                input.style.opacity = '0';
+                input.style.pointerEvents = 'none';
+                display.style.display = 'block'; 
+                window.updateInputDisplay(id);
+            });
+            
+            input.addEventListener('input', () => window.updateInputDisplay(id));
+        });
+    };
+
+    window.updateInputDisplay = function(inputId) {
+        const input = document.getElementById(inputId);
+        const display = document.getElementById(inputId + '_display');
+        if (input && display) {
+            let text = input.value || '';
+            display.innerHTML = formatCardHtml(text, { clickable: true, rich: false }) || '&nbsp;';
+            display.style.fontSize = input.style.fontSize || '16px'; 
+        }
+    };
+
+    // --- СВЯЗЬ С БАЗОЙ ---
+    // Лист периодически запрашивает обновления с проверкой доступа.
+    // Если оно не установилось (бывает при плохой сети или блокировках), лист сам
+    // перезапрашивает данные каждые POLL_MS миллисекунд — обновления придут с задержкой, но придут.
+    const POLL_MS = 5000;
+    let lastRequestOk = null;  // последний запрос к базе прошёл (null — ещё не было)
+    let pollTimer = null;
+    let pendingSaves = 0;      // сохранения в процессе — пока они идут, опрос не перетирает поля
+    let loadInFlight = false;  // запрос уже идёт — при медленной сети не плодим новые
+
+    // Значок состояния связи
+    function updateConnStatus() {
+        if (!charId) return;
+        let badge = document.getElementById('conn-status');
+        if (!badge) {
+            badge = document.createElement('div');
+            badge.id = 'conn-status';
+            badge.style.cssText = 'position: fixed; left: 12px; bottom: 20px; z-index: 1500; ' +
+                'background: rgba(56, 51, 47, 0.85); color: #fbf6ec; padding: 4px 10px; border-radius: 12px; ' +
+                'font-family: sans-serif; font-size: 11px; pointer-events: none;';
+            document.body.appendChild(badge);
+            const printStyle = document.createElement('style');
+            printStyle.textContent = '@media print { #conn-status, #notice-toast { display: none !important; } }';
+            document.head.appendChild(printStyle);
+        }
+        let color, label;
+        if (lastRequestOk === false) { color = '#d46a66'; label = 'Нет связи'; }
+        else if (pollTimer && lastRequestOk) { color = '#e0b85a'; label = 'Обновления с задержкой'; }
+        else { color = '#e0b85a'; label = 'Загрузка…'; }
+        badge.innerHTML = `<span style="color: ${color};">●</span> ${label}`;
+    }
+
+    // Раскладывает данные персонажа по полям (поле, которое сейчас редактируют, не трогаем)
+    function applyCharacter(character) {
+        renderMana(character.mana_dice || []);
+        for (const key in character) {
+            if (key === 'notes') { notesEditor.setHtml(character[key]); continue; }
+            const input = document.getElementById(key);
+            if (input && document.activeElement !== input) {
+                input.value = character[key] || '';
+                if (typeof resizeText === 'function') resizeText(input);
+                // Обновляем дисплей слоя, если это поле со ссылками
+                if (input.classList.contains('line-input') && typeof window.updateInputDisplay === 'function') {
+                    window.updateInputDisplay(key);
+                }
+            }
+        }
+    }
+
+    // 1. ЗАГРУЗКА ИЗ БАЗЫ (Лист персонажа). Возвращает ошибку или null
+    async function loadCharacter() {
+        if (!charId || loadInFlight) return null;
+        loadInFlight = true;
+        const { data, error } = await supabase.from('characters').select('*').eq('id', charId);
+        loadInFlight = false;
+        lastRequestOk = !error;
+        if (!error && !data?.length) {
+            stopPolling();
+            showSheetUnavailable();
+            return null;
+        }
+        if (!error && pendingSaves === 0) {
+            applyCharacter(data[0]);
+            tableLink.href = campaignUrl('table.html?sheet=' + encodeURIComponent(charId), data[0].campaign_id);
+            document.getElementById('open-map-btn').href = campaignUrl('map.html?id=' + encodeURIComponent(charId), data[0].campaign_id);
+        }
+        updateConnStatus();
+        return error;
+    }
+
+    function startPolling() {
+        if (!pollTimer) pollTimer = setInterval(loadCharacter, POLL_MS);
+    }
+
+    function stopPolling() {
+        clearInterval(pollTimer);
+        pollTimer = null;
+    }
+
+    // 2. СОХРАНЕНИЕ В БАЗУ (Лист персонажа)
+    async function saveField(fieldId, value) {
+        if (!fieldId || !charId) return;
+        pendingSaves++;
+        const { data, error } = await supabase.from('characters').update({ [fieldId]: value }).eq('id', charId).select('id').maybeSingle();
+        pendingSaves--;
+        if (!error && !data) {
+            loadCharacter();
+            return;
+        }
+        // PGRST204 — такого столбца нет в таблице (поле не хранится в базе), это не ошибка
+        if (error && error.code !== 'PGRST204') {
+            lastRequestOk = false;
+            showNotice('Не удалось сохранить: ' + error.message);
+        } else {
+            lastRequestOk = true;
+        }
+        updateConnStatus();
+    }
+
+    document.addEventListener('change', (event) => {
+        const target = event.target;
+        if (target.tagName === 'INPUT') saveField(target.id, target.value);
+    });
+
+    // Заметки с форматированием (lib/notes.js)
+    const notesEditor = setupNotesEditor({
+        editor: document.getElementById('notes'),
+        toolbar: document.getElementById('notes-toolbar'),
+        floating: true,
+        onSave: (html) => saveField('notes', html)
+    });
+
+    // Обновления и проверка доступа при каждом запросе.
+    if (charId) startPolling();
+
+    // 4. ЗАГРУЗКА КАРТОЧЕК
+    async function loadCards() {
+        if (!charId) return;
+        
+        const { data: cards, error } = await supabase.from('cards').select('*').eq('owner_id', charId);
+
+        if (error) {
+            console.error("Ошибка загрузки карточек:", error.message);
+            return;
+        }
+
+        const container = document.getElementById('cards-container');
+        container.innerHTML = ''; 
+
+        if (!cards || cards.length === 0) {
+            container.innerHTML = '<p style="color: #8a807a; font-family: sans-serif; text-align: center; width: 100%;">У этого персонажа пока нет активных карточек.</p>';
+            return;
+        }
+
+        cards.forEach(card => {
+            const safeTheme = escapeCardText(card.theme?.trim());
+            const html = `
+                <div class="card">
+                    <div class="card-frame">
+                        <div class="card-header">
+                            <div class="card-title-box">
+                                <div class="card-label-display">${escapeCardText(card.card_label || 'НАВЫК')}</div>
+                                <div class="card-title-display auto-resize-line" data-max-size="15">${escapeCardText(card.card_title || 'Без названия')}</div>
+                            </div>
+                            <div class="card-tag-box">
+                                <div class="card-tag-display">${escapeCardText(card.card_tag || '')}</div>
+                            </div>
+                        </div>
+                        <div class="card-body ${safeTheme}">
+                            <div class="card-rich-text auto-resize-area" data-max-size="14">${window.parseCardLinks(card.card_description || '')}</div>
+                        </div>
+                        <div class="card-footer ${safeTheme}">
+                            <div class="footer-label">ТЭГИ</div>
+                            <div class="card-footer-tags-display auto-resize-line" data-max-size="11">${escapeCardText(card.card_footer_tags || '')}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', html);
+        });
+
+        // Логика аккордеона для Компактного режима
+        container.querySelectorAll('.card').forEach(card => {
+            card.addEventListener('click', function(e) {
+                if (e.target.classList.contains('card-link')) return; 
+
+                if (container.classList.contains('compact-mode')) {
+                    if (this.classList.contains('expanded')) {
+                        this.classList.remove('expanded'); 
+                    } else {
+                        container.querySelectorAll('.card').forEach(c => c.classList.remove('expanded'));
+                        this.classList.add('expanded');
+                        // Текст больше НЕ пересчитывается при клике — он уже нужного размера!
+                    }
+                }
+            });
+        });
+
+        // Запускаем подгонку текста сразу при загрузке 
+        setTimeout(() => {
+            container.querySelectorAll('.auto-resize-area').forEach(el => window.resizeCardText(el));
+            container.querySelectorAll('.auto-resize-line').forEach(el => window.resizeSingleLineText(el));
+        }, 10);
+    }
+
+    // Инициализация
+    window.setupInputLinks(); // Запускаем создание слоев-дублеров
+    updateConnStatus();
+    loadCharacter().then(error => { if (error) showNotice('Не удалось загрузить лист: ' + error.message); });
+    loadCards();
+}
+
+    const access = await requireGameAccess();
+    if (access) {
+        const charId = new URLSearchParams(location.search).get('id');
+        if (charId) startSheet(access, charId);
+        else await showGameLobby(access, 'index.html');
+    }
+    </script>
+</body>
+</html>
