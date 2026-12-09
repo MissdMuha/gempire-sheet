@@ -544,6 +544,7 @@
             .sheet.page-2, .notes-box { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
         }
     </style>
+<link rel="stylesheet" href="lib/mana.css">
 </head>
 <body>
     
@@ -870,31 +871,24 @@
         });
     </script>
     <script type="module">
-    import { createClient } from './lib/supabase.js'
+    import { supabase } from './lib/backend.js';
+    import { requireGameAccess, addAccountControls, campaignUrl, showGameLobby, showSheetUnavailable } from './lib/access.js';
+    import { escapeCardText, formatCardHtml } from './lib/card-html.js'
     import { setupNotesEditor } from './lib/notes.js'
 
-    const supabaseUrl = 'https://fzfijdsjgxoympldpwyq.supabase.co'; 
-    const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ6ZmlqZHNqZ3hveW1wbGRwd3lxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkxNDY2NzAsImV4cCI6MjA5NDcyMjY3MH0.iAADzjFKSLEr1DHdQPq3j4Ji6tdh-NZhrTfIsvdxUgA'; 
-    const supabase = createClient(supabaseUrl, supabaseKey);
+    import { sheetMana } from './lib/mana.js';
 
-    const urlParams = new URLSearchParams(window.location.search);
-    const charId = urlParams.get('id');
-    // На карте пометки будут подписаны именем этого персонажа
-    if (charId) document.getElementById('open-map-btn').href = 'map.html?id=' + encodeURIComponent(charId);
-
-    if (!charId) {
-        alert("Ошибка: ID персонажа не указан. Используйте ссылку вида ?id=номер");
-    }
-
-    // Экранирует одиночный "<", который не начинает тег (например «урон <5»). Теги вроде <b> работают как раньше
-    function fixText(text) {
-        return String(text == null ? '' : text).replace(/<(?![a-zA-Z\/!])/g, '&lt;');
-    }
-
-    // Значение для HTML-атрибута в двойных кавычках
-    function attrText(text) {
-        return String(text).replace(/&lt;/g, '<').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-    }
+function startSheet(access, charId) {
+    const accountControls = addAccountControls(access);
+    const manaPanel = document.createElement('details');
+    manaPanel.id = 'mana';
+    manaPanel.open = location.hash === '#mana';
+    accountControls.after(manaPanel);
+    const renderMana = sheetMana(manaPanel, supabase, charId, access.isMaster);
+    const tableLink = document.createElement('a');
+    tableLink.textContent = 'Игровой стол';
+    tableLink.href = campaignUrl('table.html?sheet=' + encodeURIComponent(charId), access.campaign?.id);
+    accountControls.prepend(tableLink);
 
     // Всплывающее сообщение об ошибке (например, пропал интернет и правка не сохранилась)
     function showNotice(text) {
@@ -914,11 +908,7 @@
     }
 
     // Обработка гиперссылок [[Название]]
-    window.parseCardLinks = function(text) {
-        if (!text) return '';
-        return fixText(text).replace(/\[\[(.*?)\]\]/g, (match, title) =>
-            `<span class="card-link" data-title="${attrText(title)}" onclick="openCardModal(this.dataset.title)">${title}</span>`);
-    }
+    window.parseCardLinks = text => formatCardHtml(text, { clickable: true });
 
     // Открытие модального окна с карточкой
     window.openCardModal = async function(title) {
@@ -928,32 +918,32 @@
         overlay.classList.add('active');
 
         // Ищем в базе
-        const { data, error } = await supabase.from('cards').select('*').ilike('card_title', title).limit(1);
+        const { data, error } = await supabase.from('cards').select('*').ilike('card_title', title).eq('owner_id', charId).limit(1);
 
         if (error || !data || data.length === 0) {
-            container.innerHTML = `<div style="background: #fbf6ec; padding: 20px; border-radius: 8px; color: #453f3c; font-family: sans-serif;">Карточка <b>«${fixText(title)}»</b> не найдена в базе.</div>`;
+            container.innerHTML = `<div style="background: #fbf6ec; padding: 20px; border-radius: 8px; color: #453f3c; font-family: sans-serif;">Карточка <b>«${escapeCardText(title)}»</b> не найдена в базе.</div>`;
             return;
         }
 
         const card = data[0];
-        const safeTheme = card.theme ? card.theme.trim() : '';
+        const safeTheme = escapeCardText(card.theme?.trim());
         
         container.innerHTML = `
             <div class="card" style="margin: 0; box-shadow: 0 10px 40px rgba(0,0,0,0.8);">
                 <div class="card-frame">
                     <div class="card-header">
                         <div class="card-title-box">
-                            <div class="card-label-display">${fixText(card.card_label || 'НАВЫК')}</div>
-                            <div class="card-title-display auto-resize-line" data-max-size="15">${fixText(card.card_title || 'Без названия')}</div>
+                            <div class="card-label-display">${escapeCardText(card.card_label || 'НАВЫК')}</div>
+                            <div class="card-title-display auto-resize-line" data-max-size="15">${escapeCardText(card.card_title || 'Без названия')}</div>
                         </div>
-                        <div class="card-tag-box"><div class="card-tag-display">${fixText(card.card_tag || '')}</div></div>
+                        <div class="card-tag-box"><div class="card-tag-display">${escapeCardText(card.card_tag || '')}</div></div>
                     </div>
                     <div class="card-body ${safeTheme}">
                         <div class="card-rich-text auto-resize-area" data-max-size="14">${window.parseCardLinks(card.card_description || '')}</div>
                     </div>
                     <div class="card-footer ${safeTheme}">
                         <div class="footer-label">ТЭГИ</div>
-                        <div class="card-footer-tags-display auto-resize-line" data-max-size="11">${fixText(card.card_footer_tags || '')}</div>
+                        <div class="card-footer-tags-display auto-resize-line" data-max-size="11">${escapeCardText(card.card_footer_tags || '')}</div>
                     </div>
                 </div>
             </div>
@@ -1034,17 +1024,16 @@
         const display = document.getElementById(inputId + '_display');
         if (input && display) {
             let text = input.value || '';
-            display.innerHTML = window.parseCardLinks(text) || '&nbsp;';
+            display.innerHTML = formatCardHtml(text, { clickable: true, rich: false }) || '&nbsp;';
             display.style.fontSize = input.style.fontSize || '16px'; 
         }
     };
 
     // --- СВЯЗЬ С БАЗОЙ ---
-    // Правки других (например, Мастера) приходят мгновенно через realtime-соединение.
+    // Лист периодически запрашивает обновления с проверкой доступа.
     // Если оно не установилось (бывает при плохой сети или блокировках), лист сам
     // перезапрашивает данные каждые POLL_MS миллисекунд — обновления придут с задержкой, но придут.
     const POLL_MS = 5000;
-    let realtimeOk = false;    // realtime-соединение работает
     let lastRequestOk = null;  // последний запрос к базе прошёл (null — ещё не было)
     let pollTimer = null;
     let pendingSaves = 0;      // сохранения в процессе — пока они идут, опрос не перетирает поля
@@ -1067,7 +1056,6 @@
         }
         let color, label;
         if (lastRequestOk === false) { color = '#d46a66'; label = 'Нет связи'; }
-        else if (realtimeOk && lastRequestOk) { color = '#7fbf8e'; label = 'Связь есть'; }
         else if (pollTimer && lastRequestOk) { color = '#e0b85a'; label = 'Обновления с задержкой'; }
         else { color = '#e0b85a'; label = 'Загрузка…'; }
         badge.innerHTML = `<span style="color: ${color};">●</span> ${label}`;
@@ -1075,6 +1063,7 @@
 
     // Раскладывает данные персонажа по полям (поле, которое сейчас редактируют, не трогаем)
     function applyCharacter(character) {
+        renderMana(character.mana_dice || []);
         for (const key in character) {
             if (key === 'notes') { notesEditor.setHtml(character[key]); continue; }
             const input = document.getElementById(key);
@@ -1096,7 +1085,16 @@
         const { data, error } = await supabase.from('characters').select('*').eq('id', charId);
         loadInFlight = false;
         lastRequestOk = !error;
-        if (!error && data && data.length > 0 && pendingSaves === 0) applyCharacter(data[0]);
+        if (!error && !data?.length) {
+            stopPolling();
+            showSheetUnavailable();
+            return null;
+        }
+        if (!error && pendingSaves === 0) {
+            applyCharacter(data[0]);
+            tableLink.href = campaignUrl('table.html?sheet=' + encodeURIComponent(charId), data[0].campaign_id);
+            document.getElementById('open-map-btn').href = campaignUrl('map.html?id=' + encodeURIComponent(charId), data[0].campaign_id);
+        }
         updateConnStatus();
         return error;
     }
@@ -1114,8 +1112,12 @@
     async function saveField(fieldId, value) {
         if (!fieldId || !charId) return;
         pendingSaves++;
-        const { error } = await supabase.from('characters').update({ [fieldId]: value }).eq('id', charId);
+        const { data, error } = await supabase.from('characters').update({ [fieldId]: value }).eq('id', charId).select('id').maybeSingle();
         pendingSaves--;
+        if (!error && !data) {
+            loadCharacter();
+            return;
+        }
         // PGRST204 — такого столбца нет в таблице (поле не хранится в базе), это не ошибка
         if (error && error.code !== 'PGRST204') {
             lastRequestOk = false;
@@ -1139,30 +1141,8 @@
         onSave: (html) => saveField('notes', html)
     });
 
-    // 3. REALTIME (Обновления от Мастера). Без ID персонажа подписываться не на что
-    if (charId) {
-        supabase
-            .channel('any')
-            .on('postgres_changes',
-                { event: 'UPDATE', schema: 'public', table: 'characters', filter: `id=eq.${charId}` },
-                (payload) => applyCharacter(payload.new)
-            )
-            .subscribe((status) => {
-                if (status === 'SUBSCRIBED') {
-                    realtimeOk = true;
-                    stopPolling();
-                    loadCharacter(); // подтягиваем то, что могли пропустить без соединения
-                } else {
-                    // CHANNEL_ERROR, TIMED_OUT, CLOSED — переходим на опрос
-                    realtimeOk = false;
-                    startPolling();
-                }
-                updateConnStatus();
-            });
-
-        // Подстраховка: если realtime молчит дольше 10 секунд, тоже включаем опрос
-        setTimeout(() => { if (!realtimeOk) { startPolling(); updateConnStatus(); } }, 10000);
-    }
+    // Обновления и проверка доступа при каждом запросе.
+    if (charId) startPolling();
 
     // 4. ЗАГРУЗКА КАРТОЧЕК
     async function loadCards() {
@@ -1184,17 +1164,17 @@
         }
 
         cards.forEach(card => {
-            const safeTheme = card.theme ? card.theme.trim() : '';
+            const safeTheme = escapeCardText(card.theme?.trim());
             const html = `
                 <div class="card">
                     <div class="card-frame">
                         <div class="card-header">
                             <div class="card-title-box">
-                                <div class="card-label-display">${fixText(card.card_label || 'НАВЫК')}</div>
-                                <div class="card-title-display auto-resize-line" data-max-size="15">${fixText(card.card_title || 'Без названия')}</div>
+                                <div class="card-label-display">${escapeCardText(card.card_label || 'НАВЫК')}</div>
+                                <div class="card-title-display auto-resize-line" data-max-size="15">${escapeCardText(card.card_title || 'Без названия')}</div>
                             </div>
                             <div class="card-tag-box">
-                                <div class="card-tag-display">${fixText(card.card_tag || '')}</div>
+                                <div class="card-tag-display">${escapeCardText(card.card_tag || '')}</div>
                             </div>
                         </div>
                         <div class="card-body ${safeTheme}">
@@ -1202,7 +1182,7 @@
                         </div>
                         <div class="card-footer ${safeTheme}">
                             <div class="footer-label">ТЭГИ</div>
-                            <div class="card-footer-tags-display auto-resize-line" data-max-size="11">${fixText(card.card_footer_tags || '')}</div>
+                            <div class="card-footer-tags-display auto-resize-line" data-max-size="11">${escapeCardText(card.card_footer_tags || '')}</div>
                         </div>
                     </div>
                 </div>
@@ -1239,6 +1219,14 @@
     updateConnStatus();
     loadCharacter().then(error => { if (error) showNotice('Не удалось загрузить лист: ' + error.message); });
     loadCards();
+}
+
+    const access = await requireGameAccess();
+    if (access) {
+        const charId = new URLSearchParams(location.search).get('id');
+        if (charId) startSheet(access, charId);
+        else await showGameLobby(access, 'index.html');
+    }
     </script>
 </body>
 </html>

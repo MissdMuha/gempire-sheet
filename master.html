@@ -270,14 +270,13 @@
         .sheet-frame-wrap iframe { border: none; width: 100%; height: 100%; background: #2b2b2b; }
         .sheet-frame-wrap.mobile iframe { width: 400px; max-width: 100%; border-left: 1px solid #635a55; border-right: 1px solid #635a55; }
     </style>
-    <!-- замок: пароль мастера (один раз на устройстве) -->
-    <script src="lib/gm-lock.js"></script>
 </head>
 <body>
 
     <h1>Мастер-Пульт</h1>
 
     <div class="master-tabs">
+        <a class="master-tab" id="open-table" href="table.html">Игровой стол</a>
         <button class="master-tab" data-view="players">👁 Глаз бога</button>
         <button class="master-tab" data-view="cards">🃏 Карточки</button>
         <button class="master-tab" data-view="map">🗺 Карта</button>
@@ -288,7 +287,7 @@
         <div class="map-toolbar">
             <span class="grow">Игроки видят карту, отмеченную «у игроков», — без скрытых пометок и того, что под туманом.</span>
             <button type="button" class="btn-link" id="map-copy-players" style="padding: 7px 12px;" title="Ссылка, которую можно дать игрокам">🔗 Ссылка для игроков</button>
-            <a href="master-map.html" target="_blank" rel="noopener">Открыть карту мастера отдельно ↗</a>
+            <a id="map-open-master" href="master-map.html" target="_blank" rel="noopener">Открыть карту мастера отдельно ↗</a>
         </div>
         <div class="map-frame-wrap"><iframe id="map-frame" title="Карта мастера"></iframe></div>
     </div>
@@ -444,11 +443,12 @@
     </div>
 
     <script type="module">
-        import { createClient } from './lib/supabase.js'
+        import { supabase } from './lib/backend.js';
+        import { requireGameAccess, addAccountControls, campaignUrl } from './lib/access.js';
+        import { formatCardHtml } from './lib/card-html.js'
 
-        const supabaseUrl = 'https://fzfijdsjgxoympldpwyq.supabase.co'; 
-        const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ6ZmlqZHNqZ3hveW1wbGRwd3lxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkxNDY2NzAsImV4cCI6MjA5NDcyMjY3MH0.iAADzjFKSLEr1DHdQPq3j4Ji6tdh-NZhrTfIsvdxUgA'; 
-        const supabase = createClient(supabaseUrl, supabaseKey);
+    function startMaster(access) {
+        addAccountControls(access, { switchCampaign: true });
 
         // Функция точного авто-ресайза текста описания
         window.resizeCardText = function(area) {
@@ -480,16 +480,7 @@
             }
         };
 
-        // Экранирует одиночный "<", который не начинает тег (например «урон <5»). Теги вроде <b> работают как раньше
-        function fixText(text) {
-            return String(text == null ? '' : text).replace(/<(?![a-zA-Z\/!])/g, '&lt;');
-        }
-
-        window.parseCardLinks = function(text) {
-            if (!text) return '';
-            return fixText(text).replace(/\[\[(.*?)\]\]/g, (match, title) =>
-                `<span class="card-link">${title}</span>`);
-        }
+        window.parseCardLinks = formatCardHtml;
 
         // Экранирование для безопасной вставки в HTML-атрибуты/текст
         function esc(str) {
@@ -722,7 +713,7 @@
 
         // --- Загрузка и библиотека ---
         async function fetchCards() {
-            const { data: cards, error } = await supabase.from('cards').select('*').order('owner_id');
+            const { data: cards, error } = await supabase.rpc('campaign_master_cards', { p_campaign: access.campaign.id }).order('owner_id');
             if (error) {
                 $('library-list').innerHTML = `<p class="lib-empty" style="color: #d4a3ae;">Ошибка загрузки базы: ${esc(error.message)}</p>`;
                 return;
@@ -1206,7 +1197,6 @@
         const POLL_MS = 5000;
         let players = [];               // строки таблицы characters
         let cardCounts = new Map();     // owner_id → сколько у игрока карточек
-        let playersRealtimeOk = false;
         let playersPollTimer = null;
         let playersLastOk = null;
         let openedPlayerId = null;
@@ -1217,7 +1207,7 @@
 
         function sheetUrl(id, mode) {
             const page = mode === 'mobile' ? 'mobile.html' : 'index.html';
-            return new URL(`${page}?id=${encodeURIComponent(id)}`, location.href).href;
+            return campaignUrl(`${page}?id=${encodeURIComponent(id)}`, access.campaign.id);
         }
 
         function meter(label, cur, max, color) {
@@ -1242,6 +1232,7 @@
                         <div class="player-armor" title="Броня">🛡 ${val(p.armor)}</div>
                     </div>
                     ${meter('ХП', p.hp_current, p.hp_max, '#c97b84')}
+                    ${p.mana_dice?.length ? meter('Мана', p.mana_dice.reduce((a,b)=>a+b,0), p.mana_dice.filter(v=>v>0).length*6,'#476b84') : ''}
                     ${meter('Очки воли', p.willpower_current, p.willpower_max, '#9a86c4')}
                     <div class="player-stats">
                         <span class="stat flesh">Плоть<b>${val(p.stat_flesh)}</b></span>
@@ -1251,6 +1242,7 @@
                     <div class="player-foot">Карточек: ${cardCounts.get(id) || 0}</div>
                     <button class="btn-edit" data-action="open">👁 Открыть лист</button>
                     <div class="player-actions">
+                        <a class="btn-link" href="${esc(campaignUrl('table.html?sheet=' + encodeURIComponent(id), access.campaign.id))}">Тактический стол</a>
                         <button class="btn-link" data-action="give" title="Открыть конструктор карточек с этим игроком">🃏 Выдать карточку</button>
                         <button class="btn-link" data-action="copy" title="Скопировать ссылку на лист для игрока">🔗 Ссылка</button>
                     </div>
@@ -1285,7 +1277,6 @@
         function updatePlayersStatus() {
             let color, label;
             if (playersLastOk === false) { color = '#d46a66'; label = 'Нет связи с базой'; }
-            else if (playersRealtimeOk) { color = '#7fbf8e'; label = 'Изменения видны мгновенно'; }
             else if (playersPollTimer) { color = '#e0b85a'; label = 'Обновление раз в 5 секунд'; }
             else { color = '#e0b85a'; label = 'Подключение…'; }
             document.getElementById('players-status').innerHTML = `<span style="color: ${color};">●</span> ${label}`;
@@ -1296,7 +1287,7 @@
         async function loadPlayers() {
             if (loadingPlayers) return;
             loadingPlayers = true;
-            const { data, error } = await supabase.from('characters').select('*');
+            const { data, error } = await supabase.from('characters').select('*').eq('campaign_id', access.campaign.id);
             loadingPlayers = false;
             playersLastOk = !error;
             if (!error) {
@@ -1313,33 +1304,6 @@
             if (!playersPollTimer) playersPollTimer = setInterval(loadPlayers, POLL_MS);
         }
 
-        supabase
-            .channel('master-characters')
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'characters' }, (payload) => {
-                if (payload.eventType === 'DELETE') {
-                    players = players.filter(p => String(p.id) !== String(payload.old.id));
-                    renderPlayers();
-                    return;
-                }
-                const row = payload.new;
-                const i = players.findIndex(p => String(p.id) === String(row.id));
-                if (i >= 0) players[i] = row; else players.push(row);
-                renderPlayers();
-                flashTiles([row.id]);
-            })
-            .subscribe((status) => {
-                playersRealtimeOk = status === 'SUBSCRIBED';
-                if (playersRealtimeOk) {
-                    clearInterval(playersPollTimer);
-                    playersPollTimer = null;
-                    loadPlayers(); // подтягиваем то, что могли пропустить без соединения
-                } else {
-                    startPlayersPolling();
-                }
-                updatePlayersStatus();
-            });
-        // Подстраховка: если realtime молчит дольше 10 секунд, включаем опрос
-        setTimeout(() => { if (!playersRealtimeOk) { startPlayersPolling(); updatePlayersStatus(); } }, 10000);
 
         document.getElementById('players-search').addEventListener('input', renderPlayers);
 
@@ -1439,11 +1403,13 @@
             if (name === 'cards') window.updatePreview();
             // Карту грузим, только когда её открыли
             const mapFrame = document.getElementById('map-frame');
-            if (name === 'map' && !mapFrame.src) mapFrame.src = 'master-map.html';
+            if (name === 'map' && !mapFrame.src) mapFrame.src = campaignUrl('master-map.html', access.campaign.id);
         }
+        document.getElementById('open-table').href = campaignUrl('table.html', access.campaign.id);
+        document.getElementById('map-open-master').href = campaignUrl('master-map.html', access.campaign.id);
         document.getElementById('map-copy-players').addEventListener('click', async (e) => {
             const btn = e.currentTarget;
-            const url = new URL('map.html', location.href).href;
+            const url = campaignUrl('map.html', access.campaign.id);
             try {
                 await navigator.clipboard.writeText(url);
                 btn.textContent = '✓ Скопировано';
@@ -1452,7 +1418,7 @@
                 window.prompt('Ссылка на карту для игроков:', url);
             }
         });
-        document.querySelectorAll('.master-tab').forEach(t => t.addEventListener('click', () => showView(t.dataset.view)));
+        document.querySelectorAll('.master-tab[data-view]').forEach(t => t.addEventListener('click', () => showView(t.dataset.view)));
         let savedView = null;
         try { savedView = localStorage.getItem('master-view'); } catch {}
         showView(savedView === 'cards' || savedView === 'map' ? savedView : 'players');
@@ -1461,7 +1427,12 @@
         startNew();
         updatePlayersStatus();
         loadPlayers();
+        startPlayersPolling();
         fetchCards();
+    }
+
+        const access = await requireGameAccess({ master: true, chooseCampaign: true });
+        if (access) startMaster(access);
     </script>
 </body>
 </html>

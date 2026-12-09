@@ -1,3 +1,12 @@
+-- Базовая схема прежней версии. Не применять поверх миграции закрытого доступа.
+begin;
+do $$
+begin
+    if to_regclass('public.campaign_members') is not null then
+        raise exception 'База уже использует закрытые кампании';
+    end if;
+end $$;
+
 -- Карта похода: таблицы, доступ и хранилище картинок.
 -- Выполнить один раз: Supabase → SQL Editor → New query → вставить весь файл → Run.
 -- Скрипт можно запускать повторно — он ничего не сломает и не сотрёт.
@@ -394,3 +403,5 @@ insert into public.map_keys (name, key) values ('мастер', replace(gen_rand
 insert into public.map_keys (name, key) values ('claude', replace(gen_random_uuid()::text, '-', '')) on conflict (name) do nothing;
 notify pgrst, 'reload schema';
 select name as "чей ключ", key as "ключ доступа" from public.map_keys order by name desc;
+
+commit;
